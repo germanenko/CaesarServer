@@ -50,12 +50,7 @@ namespace planner_notify_service.Infrastructure.Service
                 var message = new Message()
                 {
                     Token = "",
-                    Data = data,
-                    Notification = new Notification()
-                    {
-                        Title = title,
-                        Body = body
-                    }
+                    Data = data
                 };
 
                 foreach (var token in tokens)
