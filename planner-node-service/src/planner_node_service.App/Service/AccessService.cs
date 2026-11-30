@@ -118,6 +118,18 @@ namespace planner_node_service.App.Service
         // Изменение уровня доступа
         public async Task<ServiceResponse<AccessRuleBody>> ChangePermission(Guid granterId, Guid granteeId, Guid nodeId, Permission permission)
         {
+            if (granterId == granteeId)
+            {
+                return new ServiceResponse<AccessRuleBody>()
+                {
+                    IsSuccess = true,
+                    StatusCode = HttpStatusCode.BadRequest,
+                    ErrorCodes = [ErrorCode.ValidationError],
+                    PrimaryErrorCode = ErrorCode.ValidationError,
+                    Errors = new[] { "Нельзя изменить уровень доступа самому себе" }
+                };
+            }
+
             // Проверяем, существует ли нода
             if (await _nodeRepository.GetNode(nodeId) == null)
             {
@@ -164,6 +176,18 @@ namespace planner_node_service.App.Service
         // Отзыв доступа
         public async Task<ServiceResponse<bool>> RevokeAccess(Guid granterId, Guid granteeId, Guid nodeId)
         {
+            if (granterId == granteeId)
+            {
+                return new ServiceResponse<bool>()
+                {
+                    IsSuccess = true,
+                    StatusCode = HttpStatusCode.BadRequest,
+                    ErrorCodes = [ErrorCode.ValidationError],
+                    PrimaryErrorCode = ErrorCode.ValidationError,
+                    Errors = new[] { "Нельзя отозвать доступ самому себе" }
+                };
+            }
+
             // Проверяем, существует ли нода
             if (await _nodeRepository.GetNode(nodeId) == null)
             {
