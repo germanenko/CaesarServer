@@ -311,6 +311,27 @@ namespace planner_content_service.App.Service
         }
 
 
+
+        public async Task<ServiceResponse<List<TaskColumnBody>>> AddDefaultColumns(Guid accountId, TaskColumnsRequest taskColumns, CancellationToken cancellationToken = default)
+        {
+            var tasks = taskColumns.ColumnIds
+            .Select(x => AddDefaultColumn(
+                accountId,
+                new TaskColumnRequest { ColumnId = x, ChatId = taskColumns.ChatId },
+                cancellationToken))
+            .ToList();
+
+            var results = await System.Threading.Tasks.Task.WhenAll(tasks);
+
+            return new ServiceResponse<List<TaskColumnBody>>
+            {
+                IsSuccess = true,
+                StatusCode = HttpStatusCode.OK,
+                Body = results.Select(x => x.Body).ToList()
+            };
+        }
+
+
         public async Task<ServiceResponse<List<TaskColumnBody>>> GetDefaultColumns(Guid accountId, CancellationToken cancellationToken = default)
         {
             var columns = await _boardRepository.GetAllUserTaskColumns(accountId, cancellationToken);

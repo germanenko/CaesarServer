@@ -16,6 +16,7 @@ namespace planner_content_service.Core.IService
         Task<ServiceResponse<ColumnBody>> CreateOrUpdateColumn(Guid requestId, Guid accountId, ColumnBodyRequest column, CancellationToken cancellationToken);
         Task<ServiceResponse<List<ColumnBody>>> CreateOrUpdateColumns(Guid accountId, List<ColumnBody> columns, CancellationToken cancellationToken);
         Task<ServiceResponse<TaskColumnBody>> AddDefaultColumn(Guid accountId, TaskColumnRequest taskColumn, CancellationToken cancellationToken);
+        Task<ServiceResponse<List<TaskColumnBody>>> AddDefaultColumns(Guid accountId, TaskColumnsRequest taskColumn, CancellationToken cancellationToken);
         Task<ServiceResponse<List<TaskColumnBody>>> GetDefaultColumns(Guid accountId, CancellationToken cancellationToken);
     }
 }

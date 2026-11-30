@@ -127,6 +127,34 @@ namespace planner_content_service.Api.Controllers
             return StatusCode((int)result.StatusCode, new Response<TaskColumnBody>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
         }
 
+        [HttpPost("addDefaultColumns"), Authorize]
+        [SwaggerOperation("Добавить колонки по умолчанию")]
+        [SwaggerResponse(200)]
+        public async Task<IActionResult> AddDefaultColumns(
+            [FromHeader(Name = nameof(HttpRequestHeaders.Authorization))] string token,
+            [FromBody] TaskColumnsRequest taskColumns,
+            [FromHeader(Name = RequestHeader.RequestId)] Guid requestId,
+            CancellationToken cancellationToken
+        )
+        {
+            var tokenPayload = _jwtService.GetTokenPayload(token);
+            //var result = await _boardService.AddDefaultColumn(tokenPayload.AccountId, taskColumn, cancellationToken);
+
+            var result = await _idempotencyService.ExecuteOperation(
+                requestId,
+                tokenPayload.AccountId,
+                OperationName.AddDefaultAttachColumn,
+                taskColumns,
+                async () => await _boardService.AddDefaultColumns(tokenPayload.AccountId, taskColumns, cancellationToken),
+                cancellationToken
+            );
+
+            if (result.IsSuccess)
+                return StatusCode((int)result.StatusCode, new Response<List<TaskColumnBody>>() { Body = result.Body });
+
+            return StatusCode((int)result.StatusCode, new Response<List<TaskColumnBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
+        }
+
         [HttpGet("getDefaultColumns"), Authorize]
         [SwaggerOperation("Получить все колонки по умолчанию")]
         [SwaggerResponse(200)]
