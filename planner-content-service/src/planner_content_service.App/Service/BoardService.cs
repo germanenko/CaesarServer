@@ -314,20 +314,22 @@ namespace planner_content_service.App.Service
 
         public async Task<ServiceResponse<List<TaskColumnBody>>> AddDefaultColumns(Guid accountId, TaskColumnsRequest taskColumns, CancellationToken cancellationToken = default)
         {
-            var tasks = taskColumns.ColumnIds
-            .Select(x => AddDefaultColumn(
-                accountId,
-                new TaskColumnRequest { ColumnId = x, ChatId = taskColumns.ChatId },
-                cancellationToken))
-            .ToList();
+            var results = new List<TaskColumnBody>();
 
-            var results = await System.Threading.Tasks.Task.WhenAll(tasks);
+            foreach (var x in taskColumns.ColumnIds)
+            {
+                var result = await AddDefaultColumn(
+                    accountId,
+                    new TaskColumnRequest { ColumnId = x, ChatId = taskColumns.ChatId },
+                    cancellationToken);
+                results.Add(result.Body);
+            }
 
             return new ServiceResponse<List<TaskColumnBody>>
             {
                 IsSuccess = true,
                 StatusCode = HttpStatusCode.OK,
-                Body = results.Select(x => x.Body).ToList()
+                Body = results
             };
         }
 
