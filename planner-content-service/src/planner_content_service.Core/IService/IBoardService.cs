@@ -18,5 +18,6 @@ namespace planner_content_service.Core.IService
         Task<ServiceResponse<TaskColumnBody>> AddDefaultColumn(Guid accountId, TaskColumnRequest taskColumn, CancellationToken cancellationToken);
         Task<ServiceResponse<List<TaskColumnBody>>> AddDefaultColumns(Guid accountId, TaskColumnsRequest taskColumn, CancellationToken cancellationToken);
         Task<ServiceResponse<List<TaskColumnBody>>> GetDefaultColumns(Guid accountId, CancellationToken cancellationToken);
+        Task<ServiceResponse<bool>> RemoveDefaultColumnAsync(Guid accountId, TaskColumnRequest taskColumn, CancellationToken cancellationToken);
     }
 }

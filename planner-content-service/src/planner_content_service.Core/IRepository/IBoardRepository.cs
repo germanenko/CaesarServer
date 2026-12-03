@@ -17,5 +17,6 @@ namespace planner_content_service.Core.IRepository
         Task<ColumnBody?> CreateOrUpdateColumn(ColumnBody column, Guid accountId, CancellationToken cancellationToken);
         Task<List<ColumnBody>> CreateOrUpdateColumns(List<ColumnBody> columns, Guid accountId, CancellationToken cancellationToken);
         Task<TaskColumnBody> AddTaskColumn(Guid accountId, TaskColumnRequest taskColumn, CancellationToken cancellationToken);
+        Task<bool> RemoveTaskColumn(Guid taskColumnId, CancellationToken cancellationToken);
     }
 }

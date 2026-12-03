@@ -155,6 +155,35 @@ namespace planner_content_service.Api.Controllers
             return StatusCode((int)result.StatusCode, new Response<List<TaskColumnBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
         }
 
+
+        [HttpDelete("removeDefaultColumn"), Authorize]
+        [SwaggerOperation("Удалить колонку по умолчанию")]
+        [SwaggerResponse(200)]
+        public async Task<IActionResult> RemoveDefaultColumn(
+            [FromHeader(Name = nameof(HttpRequestHeaders.Authorization))] string token,
+            [FromBody] TaskColumnRequest taskColumn,
+            [FromHeader(Name = RequestHeader.RequestId)] Guid requestId,
+            CancellationToken cancellationToken
+        )
+        {
+            var tokenPayload = _jwtService.GetTokenPayload(token);
+
+            var result = await _idempotencyService.ExecuteOperation(
+                requestId,
+                tokenPayload.AccountId,
+                OperationName.AddDefaultAttachColumn,
+                taskColumn,
+                async () => await _boardService.RemoveDefaultColumnAsync(tokenPayload.AccountId, taskColumn, cancellationToken),
+                cancellationToken
+            );
+
+            if (result.IsSuccess)
+                return StatusCode((int)result.StatusCode, new Response<bool>() { Body = result.Body });
+
+            return StatusCode((int)result.StatusCode, new Response<bool>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
+        }
+
+
         [HttpGet("getDefaultColumns"), Authorize]
         [SwaggerOperation("Получить все колонки по умолчанию")]
         [SwaggerResponse(200)]

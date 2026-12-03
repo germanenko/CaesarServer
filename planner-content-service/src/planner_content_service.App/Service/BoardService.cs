@@ -311,6 +311,43 @@ namespace planner_content_service.App.Service
         }
 
 
+        public async Task<ServiceResponse<bool>> RemoveDefaultColumnAsync(Guid accountId, TaskColumnRequest taskColumn, CancellationToken cancellationToken = default)
+        {
+            var existingColumn = await _boardRepository.GetColumnById(taskColumn.ColumnId, cancellationToken);
+
+            if (existingColumn == null)
+                return new ServiceResponse<bool>
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.NotFound,
+                    ErrorCodes = [ErrorCode.ValidationError],
+                    PrimaryErrorCode = ErrorCode.ValidationError
+                };
+
+            var existingTaskColumn = await _boardRepository.GetUserTaskColumn(accountId, taskColumn.ColumnId, taskColumn.ChatId, cancellationToken);
+
+            if (existingTaskColumn == null)
+            {
+                return new ServiceResponse<bool>
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.NotFound,
+                    ErrorCodes = [ErrorCode.ValidationError],
+                    PrimaryErrorCode = ErrorCode.ValidationError
+                };
+            }
+
+            var result = await _boardRepository.RemoveTaskColumn(existingTaskColumn.Id, cancellationToken);
+
+            return new ServiceResponse<bool>
+            {
+                IsSuccess = true,
+                StatusCode = HttpStatusCode.OK,
+                Body = result
+            };
+        }
+
+
 
         public async Task<ServiceResponse<List<TaskColumnBody>>> AddDefaultColumns(Guid accountId, TaskColumnsRequest taskColumns, CancellationToken cancellationToken = default)
         {
