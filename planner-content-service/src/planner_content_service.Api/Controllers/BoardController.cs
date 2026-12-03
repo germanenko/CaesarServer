@@ -143,7 +143,7 @@ namespace planner_content_service.Api.Controllers
             var result = await _idempotencyService.ExecuteOperation(
                 requestId,
                 tokenPayload.AccountId,
-                OperationName.AddDefaultAttachColumn,
+                OperationName.AddDefaultAttachColumns,
                 taskColumns,
                 async () => await _boardService.AddDefaultColumns(tokenPayload.AccountId, taskColumns, cancellationToken),
                 cancellationToken
@@ -171,16 +171,16 @@ namespace planner_content_service.Api.Controllers
             var result = await _idempotencyService.ExecuteOperation(
                 requestId,
                 tokenPayload.AccountId,
-                OperationName.AddDefaultAttachColumn,
+                OperationName.RemoveDefaultAttachColumn,
                 taskColumn,
                 async () => await _boardService.RemoveDefaultColumnAsync(tokenPayload.AccountId, taskColumn, cancellationToken),
                 cancellationToken
             );
 
             if (result.IsSuccess)
-                return StatusCode((int)result.StatusCode, new Response<bool>() { Body = result.Body });
+                return StatusCode((int)result.StatusCode, new Response<Guid>() { Body = result.Body });
 
-            return StatusCode((int)result.StatusCode, new Response<bool>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
+            return StatusCode((int)result.StatusCode, new Response<Guid>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
         }
 
 

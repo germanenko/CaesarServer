@@ -63,6 +63,7 @@ namespace planner_common_package.Enums
         // Structure
         AddDefaultAttachColumn,
         AddDefaultAttachColumns,
+        RemoveDefaultAttachColumn,
         ChangeNodeParent,
         ChangeNodePosition,
         DeleteNode,

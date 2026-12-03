@@ -63,20 +63,20 @@ namespace planner_content_service.Infrastructure.Repository
 
 
 
-        public async Task<bool> RemoveTaskColumn(Guid taskColumnId, CancellationToken cancellationToken = default)
+        public async Task<Guid?> RemoveTaskColumn(Guid taskColumnId, CancellationToken cancellationToken = default)
         {
             var taskColumn = await _context.UserTaskColumns.FirstOrDefaultAsync(x => x.Id == taskColumnId, cancellationToken);
 
             if (taskColumn == null)
             {
-                return false;
+                return null;
             }
 
             var result = _context.UserTaskColumns.Remove(taskColumn);
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            return true;
+            return taskColumn.Id;
         }
 
 

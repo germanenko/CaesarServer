@@ -311,12 +311,12 @@ namespace planner_content_service.App.Service
         }
 
 
-        public async Task<ServiceResponse<bool>> RemoveDefaultColumnAsync(Guid accountId, TaskColumnRequest taskColumn, CancellationToken cancellationToken = default)
+        public async Task<ServiceResponse<Guid>> RemoveDefaultColumnAsync(Guid accountId, TaskColumnRequest taskColumn, CancellationToken cancellationToken = default)
         {
             var existingColumn = await _boardRepository.GetColumnById(taskColumn.ColumnId, cancellationToken);
 
             if (existingColumn == null)
-                return new ServiceResponse<bool>
+                return new ServiceResponse<Guid>
                 {
                     IsSuccess = false,
                     StatusCode = HttpStatusCode.NotFound,
@@ -328,7 +328,7 @@ namespace planner_content_service.App.Service
 
             if (existingTaskColumn == null)
             {
-                return new ServiceResponse<bool>
+                return new ServiceResponse<Guid>
                 {
                     IsSuccess = false,
                     StatusCode = HttpStatusCode.NotFound,
@@ -339,11 +339,21 @@ namespace planner_content_service.App.Service
 
             var result = await _boardRepository.RemoveTaskColumn(existingTaskColumn.Id, cancellationToken);
 
-            return new ServiceResponse<bool>
+            if (!result.HasValue)
+            {
+                return new ServiceResponse<Guid>
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.InternalServerError,
+                    ErrorCodes = [ErrorCode.Infrastructure]
+                };
+            }
+
+            return new ServiceResponse<Guid>
             {
                 IsSuccess = true,
                 StatusCode = HttpStatusCode.OK,
-                Body = result
+                Body = result.Value
             };
         }
 
