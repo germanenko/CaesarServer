@@ -36,10 +36,15 @@ namespace planner_chat_service.Infrastructure.Repository
                 SenderId = senderId,
                 ChatId = chat.Id,
                 SenderDeviceId = senderDeviceId,
-                Type = NodeType.Message
+                Type = NodeType.Message,
+                Seq = (await _context.ChatMessages.Where(x => x.ChatId == chat.Id).MaxAsync(x => (long?)x.Seq) ?? 0) + 1,
             };
 
             message = (await _context.ChatMessages.AddAsync(message))?.Entity;
+
+            var chatState = await GetOrCreateChatState(chat.Id);
+
+            chatState.LastMessageSeq = message.Seq;
 
             //await _context.NodeLinks.AddAsync(new NodeLink()
             //{
