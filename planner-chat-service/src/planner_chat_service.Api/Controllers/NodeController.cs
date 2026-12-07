@@ -5,6 +5,7 @@ using planner_chat_service.Core.IService;
 using planner_client_package.Entities;
 using planner_common_package.Entities;
 using Swashbuckle.AspNetCore.Annotations;
+using System.Net;
 using System.Net.Http.Headers;
 
 namespace planner_chat_service.Api.Controllers
@@ -13,24 +14,28 @@ namespace planner_chat_service.Api.Controllers
     [Route("api")]
     public class NodeController : ControllerBase
     {
+        private readonly IJwtService _jwtService;
         private readonly INodeService _nodeService;
 
         public NodeController(
+            IJwtService jwtService,
             INodeService nodeService)
         {
             _nodeService = nodeService;
+            _jwtService = jwtService;
         }
 
-        [HttpGet("chat/getNodesByIds")]
+        [HttpGet("chat/getNodesByIds"), Authorize]
         [SwaggerOperation("Получить ноды по ID")]
         [SwaggerResponse(200)]
 
         public async Task<IActionResult> GetNodesByIds(
             [FromQuery] List<Guid> nodeIds,
-            [FromQuery] Guid accountId
+            [FromHeader(Name = nameof(HttpRequestHeader.Authorization))] string token
         )
         {
-            var result = await _nodeService.GetNodesByIds(accountId, nodeIds);
+            var tokenPayload = _jwtService.GetTokenPayload(token);
+            var result = await _nodeService.GetNodesByIds(tokenPayload.AccountId, nodeIds);
             if (result.IsSuccess)
                 return StatusCode((int)result.StatusCode, new Response<IEnumerable<NodeBody>>() { Body = result.Body });
 

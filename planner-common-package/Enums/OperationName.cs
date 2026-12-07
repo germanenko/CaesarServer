@@ -24,6 +24,8 @@ namespace planner_common_package.Enums
         SetEnabledNotifications,
         AttachMessageToJob,
         SendToMail,
+        GetChatsManifest,
+        GetChats,
 
         // Task
         CreateOrUpdateTask,

@@ -109,7 +109,7 @@ namespace planner_chat_service.Api.Controllers
 
 
         [HttpGet("api/chatsManifest"), Authorize]
-        [SwaggerOperation("Получить список чатов")]
+        [SwaggerOperation("Получить манифест чатов")]
         [SwaggerResponse(200, Type = typeof(IEnumerable<ChatStateBody>))]
 
         public async Task<IActionResult> GetChatsManifest(
