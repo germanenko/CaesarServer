@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.Tokens;
 using planner_chat_service.Core.Entities.Models;
 using planner_chat_service.Core.Entities.Request;
 using planner_chat_service.Core.IRepository;
@@ -24,6 +25,7 @@ namespace planner_chat_service.App.Service
     public class ChatService : IChatService
     {
         private readonly IChatRepository _chatRepository;
+        private readonly INodeRepository _nodeRepository;
         private readonly IChatConnectionService _chatConnectionService;
         private readonly IChatConnector _chatConnector;
         private readonly IPublisherService _notifyService;
@@ -33,6 +35,7 @@ namespace planner_chat_service.App.Service
 
         public ChatService(
             IChatRepository chatRepository,
+            INodeRepository nodeRepository,
             IChatConnectionService chatConnectionService,
             IChatConnector chatConnector,
             IPublisherService notifyService,
@@ -41,6 +44,7 @@ namespace planner_chat_service.App.Service
             ILogger<ChatService> logger)
         {
             _chatRepository = chatRepository;
+            _nodeRepository = nodeRepository;
             _chatConnectionService = chatConnectionService;
             _chatConnector = chatConnector;
             _notifyService = notifyService;
@@ -158,27 +162,173 @@ namespace planner_chat_service.App.Service
             };
         }
 
-        public async Task<ServiceResponse<IEnumerable<ChatBody>>> GetChats(Guid accountId, Guid sessionId, ChatType chatType)
+        public async Task<ServiceResponse<IEnumerable<NodeBody>>> GetChats(Guid accountId, Guid sessionId, ChatType chatType)
         {
-            var chats = await _chatRepository.GetChatBodies(accountId, sessionId, chatType);
+            var chats = await _chatRepository.GetAvailableChats(accountId, sessionId, chatType);
+            var messages = new List<Guid>();
 
             foreach (var chat in chats)
             {
-                if (chat.ChatType == ChatType.Personal)
+                messages.AddRange((await _chatRepository.GetMessagesAsync(chat, 30, 0)).Select(x => x.Id));
+            }
+
+            chats.AddRange(messages);
+
+            var nodes = await _nodeRepository.GetNodesByIds(chats);
+
+            if (nodes.IsNullOrEmpty())
+            {
+                return new ServiceResponse<IEnumerable<NodeBody>>()
                 {
-                    var user = await _userService.GetUserData(chat.ParticipantIds.FirstOrDefault());
-                    chat.ImageUrl = user.UrlIcon;
-                    chat.Partner = user;
-                    chat.Name = user.Nickname;
+                    IsSuccess = true,
+                    StatusCode = System.Net.HttpStatusCode.OK
+                };
+            }
+
+            var chatBodies = new List<ChatBody>();
+            var messageBodies = new List<MessageBody>();
+            var others = new List<NodeBody>();
+
+            foreach (var node in nodes)
+            {
+                if (node is Chat chat)
+                {
+                    var chatState = await _chatRepository.GetOrCreateChatState(chat.Id);
+                    var chatUserState = await _chatRepository.GetOrCreateChatUserState(chat.Id, accountId);
+                    var chatEdit = await _chatRepository.GetLastChatEdit(chat.Id);
+
+                    var chatBody = chat.ToNodeBody();
+
+                    chatBody.Name = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ChatName ?? "Chat";
+                    chatBody.State = chatState.ToBody();
+                    chatBody.UserState = chatUserState.ToBody();
+                    chatBody.ChatEdit = chatEdit?.ToBody();
+                    chatBody.ChatSettings = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ToBody();
+
+                    var partnerId = chat.ChatSettings.FirstOrDefault(x => x.AccountId != accountId)?.AccountId;
+
+                    if (partnerId.HasValue)
+                        chatBody.Partner = await _userService.GetUserData(partnerId.Value);
+
+                    chatBodies.Add(chatBody);
+                }
+                else if (node is ChatMessage chatMessage)
+                {
+                    if (!chatMessage.IsDeleted)
+                        messageBodies.Add(chatMessage.ToNodeBody());
+
+                    var hiddenMessages = (await _chatRepository.GetUserHiddenMessagesForChat(accountId, chatMessage.ChatId.Value)).Select(x => x.ToNodeBody());
+
+                    var hiddenIds = (await _chatRepository
+                        .GetUserHiddenMessagesForChat(accountId, chatMessage.ChatId.Value))
+                        .Select(x => x.Id)
+                        .ToHashSet();
+
+                    messageBodies.RemoveAll(x => hiddenIds.Contains(x.Id));
+                }
+                else
+                {
+                    others.Add(node.ToNodeBody());
                 }
             }
 
-            return new ServiceResponse<IEnumerable<ChatBody>>
+            var result = others.Concat(chatBodies).Concat(messageBodies);
+
+            return new ServiceResponse<IEnumerable<NodeBody>>()
             {
-                StatusCode = HttpStatusCode.OK,
                 IsSuccess = true,
-                Body = chats
+                StatusCode = System.Net.HttpStatusCode.OK,
+                Body = result
             };
+
+
+
+
+
+
+
+
+
+            //var chats = await _chatRepository.GetChatBodies(accountId, sessionId, chatType);
+
+            //var messages = new List<MessageBody>();
+
+            //foreach (var chat in chats)
+            //{
+            //    if (chat.ChatType == ChatType.Personal)
+            //    {
+            //        var user = await _userService.GetUserData(chat.ParticipantIds.FirstOrDefault());
+            //        chat.ImageUrl = user.UrlIcon;
+            //        chat.Partner = user;
+            //        chat.Name = user.Nickname;
+            //    }
+
+            //    var chatState = await _chatRepository.GetOrCreateChatState(chat.Id);
+            //    var chatUserState = await _chatRepository.GetOrCreateChatUserState(chat.Id, accountId);
+            //    var chatEdit = await _chatRepository.GetLastChatEdit(chat.Id);
+
+            //    chat.Name = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ChatName ?? "Chat";
+            //    chat.State = chatState.ToBody();
+            //    chat.UserState = chatUserState.ToBody();
+            //    chat.ChatEdit = chatEdit?.ToBody();
+            //    chat.ChatSettings = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ToBody();
+
+            //    var partnerId = chat.ChatSettings.FirstOrDefault(x => x.AccountId != accountId)?.AccountId;
+
+            //    if (partnerId.HasValue)
+            //        chatBody.Partner = await _userService.GetUserData(partnerId.Value);
+
+            //    chatBodies.Add(chatBody);
+
+            //    messages.AddRange((await _chatRepository.GetMessagesAsync(chat.Id, 30, 0, true)).Select(m => m.ToNodeBody()));
+            //}
+
+            //return new ServiceResponse<IEnumerable<NodeBody>>
+            //{
+            //    StatusCode = HttpStatusCode.OK,
+            //    IsSuccess = true,
+            //    Body = chats
+            //};
+            //var chats = await _chatRepository.GetChatBodies(accountId, sessionId, chatType);
+
+            //var messages = new List<MessageBody>();
+
+            //foreach (var chat in chats)
+            //{
+            //    if (chat.ChatType == ChatType.Personal)
+            //    {
+            //        var user = await _userService.GetUserData(chat.ParticipantIds.FirstOrDefault());
+            //        chat.ImageUrl = user.UrlIcon;
+            //        chat.Partner = user;
+            //        chat.Name = user.Nickname;
+            //    }
+
+            //    var chatState = await _chatRepository.GetOrCreateChatState(chat.Id);
+            //    var chatUserState = await _chatRepository.GetOrCreateChatUserState(chat.Id, accountId);
+            //    var chatEdit = await _chatRepository.GetLastChatEdit(chat.Id);
+
+            //    chat.Name = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ChatName ?? "Chat";
+            //    chat.State = chatState.ToBody();
+            //    chat.UserState = chatUserState.ToBody();
+            //    chat.ChatEdit = chatEdit?.ToBody();
+            //    chat.ChatSettings = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ToBody();
+
+            //    var partnerId = chat.ChatSettings.FirstOrDefault(x => x.AccountId != accountId)?.AccountId;
+
+            //    if (partnerId.HasValue)
+            //        chatBody.Partner = await _userService.GetUserData(partnerId.Value);
+
+            //    chatBodies.Add(chatBody);
+
+            //    messages.AddRange((await _chatRepository.GetMessagesAsync(chat.Id, 30, 0, true)).Select(m => m.ToNodeBody()));
+            //}
+
+            //return new ServiceResponse<IEnumerable<NodeBody>>
+            //{
+            //    StatusCode = HttpStatusCode.OK,
+            //    IsSuccess = true,
+            //    Body = chats
+            //};
         }
 
 

@@ -102,9 +102,9 @@ namespace planner_chat_service.Api.Controllers
             var result = await _chatService.GetChats(tokenInfo.AccountId, tokenInfo.SessionId, ChatType.Personal);
 
             if (result.IsSuccess)
-                return StatusCode((int)result.StatusCode, new Response<IEnumerable<ChatBody>>() { Body = result.Body });
+                return StatusCode((int)result.StatusCode, new Response<IEnumerable<NodeBody>>() { Body = result.Body });
 
-            return StatusCode((int)result.StatusCode, new Response<IEnumerable<ChatBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
+            return StatusCode((int)result.StatusCode, new Response<IEnumerable<NodeBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
         }
 
 
