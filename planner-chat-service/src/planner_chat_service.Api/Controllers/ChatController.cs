@@ -95,11 +95,12 @@ namespace planner_chat_service.Api.Controllers
 
         public async Task<IActionResult> GetChats(
             [FromHeader(Name = nameof(HttpRequestHeader.Authorization))] string token,
+            [FromQuery] List<Guid> nodeIds,
             CancellationToken cancellationToken
         )
         {
             var tokenInfo = _jwtService.GetTokenPayload(token);
-            var result = await _chatService.GetChats(tokenInfo.AccountId, tokenInfo.SessionId, ChatType.Personal);
+            var result = await _chatService.GetChats(nodeIds, tokenInfo.AccountId);
 
             if (result.IsSuccess)
                 return StatusCode((int)result.StatusCode, new Response<IEnumerable<NodeBody>>() { Body = result.Body });

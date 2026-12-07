@@ -162,17 +162,19 @@ namespace planner_chat_service.App.Service
             };
         }
 
-        public async Task<ServiceResponse<IEnumerable<NodeBody>>> GetChats(Guid accountId, Guid sessionId, ChatType chatType)
+        public async Task<ServiceResponse<IEnumerable<NodeBody>>> GetChats(
+            List<Guid> chatsIds,
+            Guid accountId
+            //Guid sessionId,
+            //ChatType chatType
+            )
         {
-            var chats = await _chatRepository.GetAvailableChats(accountId, sessionId, chatType);
-            var messages = new List<Guid>();
+            var chats = chatsIds;// await _chatRepository.GetAvailableChats(accountId, sessionId, chatType);
 
             foreach (var chat in chats)
             {
-                messages.AddRange((await _chatRepository.GetMessagesAsync(chat, 30, 0)).Select(x => x.Id));
+                chats.AddRange((await _chatRepository.GetMessagesAsync(chat, 30, 0)).Select(x => x.Id));
             }
-
-            chats.AddRange(messages);
 
             var nodes = await _nodeRepository.GetNodesByIds(chats);
 

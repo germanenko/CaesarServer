@@ -11,7 +11,7 @@ namespace planner_chat_service.Core.IService
     public interface IChatService
     {
         Task ConnectToChat(Guid accountId, Guid chatId, WebSocket socket, Guid sessionId);
-        Task<ServiceResponse<IEnumerable<NodeBody>>> GetChats(Guid accountId, Guid sessionId, ChatType chatType);
+        Task<ServiceResponse<IEnumerable<NodeBody>>> GetChats(List<Guid> chatsIds, Guid accountId);//, Guid sessionId, ChatType chatType);
         Task<ServiceResponse<ChatBody>> GetChat(Guid accountId, Guid userSessionId, Guid chatId);
         Task<ServiceResponse<ChatBody>> CreatePersonalChat(Guid accountId, Guid sessionId, CreateChatBody createChatBody);
         Task<ServiceResponse<IEnumerable<MessageBody>>> GetMessages(Guid accountId, Guid chatId, DynamicDataLoadingOptions options);
