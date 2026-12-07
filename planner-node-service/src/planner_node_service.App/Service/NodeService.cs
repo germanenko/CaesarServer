@@ -531,7 +531,7 @@ namespace planner_node_service.App.Service
             var result = new List<NodeBody>();
 
             result.AddRange(await GetContentNodesByIdAsync(requestBodies) ?? new List<NodeBody>());
-            result.AddRange(await GetChatNodesByIdAsync(accountId, requestBodies) ?? new List<NodeBody>());
+            //result.AddRange(await GetChatNodesByIdAsync(accountId, requestBodies) ?? new List<NodeBody>());
 
             foreach (var node in result)
             {

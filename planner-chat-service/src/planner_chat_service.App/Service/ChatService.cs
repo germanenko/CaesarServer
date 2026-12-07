@@ -181,6 +181,23 @@ namespace planner_chat_service.App.Service
             };
         }
 
+
+
+        public async Task<ServiceResponse<List<ChatStateBody>>> GetChatsManifest(Guid accountId, Guid sessionId, ChatType chatType)
+        {
+            var chats = await _chatRepository.GetAvailableChats(accountId, sessionId, chatType);
+
+            var chatStates = await _chatRepository.GetChatStates(chats);
+
+            return new ServiceResponse<List<ChatStateBody>>
+            {
+                StatusCode = HttpStatusCode.OK,
+                IsSuccess = true,
+                Body = chatStates.Select(cs => cs.ToBody()).ToList()
+            };
+        }
+
+
         public async Task<ServiceResponse<ChatBody>> GetChat(Guid accountId, Guid userSessionId, Guid chatId)
         {
             var chat = await _chatRepository.GetChat(accountId, userSessionId, chatId);

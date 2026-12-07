@@ -88,6 +88,7 @@ namespace planner_chat_service.Api.Controllers
         }
 
 
+
         [HttpGet("api/chats"), Authorize]
         [SwaggerOperation("Получить список чатов")]
         [SwaggerResponse(200, Type = typeof(IEnumerable<ChatBody>))]
@@ -105,6 +106,27 @@ namespace planner_chat_service.Api.Controllers
 
             return StatusCode((int)result.StatusCode, new Response<IEnumerable<ChatBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
         }
+
+
+        [HttpGet("api/chatsManifest"), Authorize]
+        [SwaggerOperation("Получить список чатов")]
+        [SwaggerResponse(200, Type = typeof(IEnumerable<ChatStateBody>))]
+
+        public async Task<IActionResult> GetChatsManifest(
+            [FromHeader(Name = nameof(HttpRequestHeader.Authorization))] string token,
+            CancellationToken cancellationToken
+        )
+        {
+            var tokenInfo = _jwtService.GetTokenPayload(token);
+            var result = await _chatService.GetChatsManifest(tokenInfo.AccountId, tokenInfo.SessionId, ChatType.Personal);
+
+            if (result.IsSuccess)
+                return StatusCode((int)result.StatusCode, new Response<IEnumerable<ChatStateBody>>() { Body = result.Body });
+
+            return StatusCode((int)result.StatusCode, new Response<IEnumerable<ChatStateBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
+        }
+
+
 
         [HttpGet("api/chat"), Authorize]
         [SwaggerOperation("Получить чат")]

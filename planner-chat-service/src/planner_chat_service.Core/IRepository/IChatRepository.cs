@@ -20,6 +20,7 @@ namespace planner_chat_service.Core.IRepository
         Task<bool> UpdateLastViewingChatMembership(ChatSettings chatSetttings, DateTime lastViewingDate);
         Task CreateChatSettingsAsync(Guid taskId, List<Guid> accountIds);
         Task<List<ChatBody>> GetChatBodies(Guid accountId, Guid userSessionId, ChatType chatType);
+        Task<List<Guid>> GetAvailableChats(Guid accountId, Guid userSessionId, ChatType chatType);
         Task<ChatBody> GetChat(Guid accountId, Guid userSessionId, Guid chatId);
         Task<ChatState> GetOrCreateChatState(Guid chatId);
         Task<ChatUserState> GetOrCreateChatUserState(Guid accountId, Guid chatId);
@@ -30,5 +31,6 @@ namespace planner_chat_service.Core.IRepository
         Task<ChatMessage?> DeleteMessage(Guid accountId, Guid messageId);
         Task<ChatMessage?> DeleteMessageForMe(Guid accountId, Guid messageId);
         Task<bool> CreateOrUpdateMessageDraft(ChatSettings chatSettings, string content);
+        Task<List<ChatState>> GetChatStates(List<Guid> chatIds);
     }
 }

@@ -115,6 +115,40 @@ namespace planner_chat_service.Infrastructure.Repository
 
         public async Task<Chat?> GetAsync(Guid id) => await _context.Chats.FindAsync(id);
 
+
+
+        public async Task<List<Guid>> GetAvailableChats(Guid accountId, Guid userSessionId, ChatType chatType)
+        {
+            var result = new List<Guid>();
+            var type = chatType.ToString();
+
+            var userChatMemberships = await _context.ChatSettings
+                .Include(e => e.Chat)
+                .Where(e => e.AccountId == accountId && e.Chat.ChatType == Enum.Parse<ChatType>(type))
+                .ToListAsync();
+
+            if (!userChatMemberships.Any())
+                return result;
+
+            var chatIds = userChatMemberships.Select(e => e.ChatId);
+
+            var chatMemberships = await _context.ChatSettings
+                .Where(e => chatIds.Contains(e.ChatId))
+                .GroupBy(e => e.ChatId)
+                .ToListAsync();
+
+            foreach (var chatMembership in chatMemberships)
+            {
+                var chatId = chatMembership.Key;
+
+                result.Add(chatId);
+            }
+
+            return result;
+        }
+
+
+
         public async Task<List<ChatBody>> GetChatBodies(Guid accountId, Guid userSessionId, ChatType chatType)
         {
             var result = new List<ChatBody>();
@@ -267,6 +301,23 @@ namespace planner_chat_service.Infrastructure.Repository
 
             return state;
         }
+
+
+        public async Task<List<ChatState>> GetChatStates(List<Guid> chatIds)
+        {
+            var chatStates = new List<ChatState>();
+
+            foreach (var chatId in chatIds)
+            {
+                var existingState = await _context.ChatStates.FirstOrDefaultAsync(x => x.ChatId == chatId);
+
+                if (existingState != null)
+                    chatStates.Add(existingState);
+            }
+
+            return chatStates;
+        }
+
 
         public async Task<ChatUserState> GetOrCreateChatUserState(Guid chatId, Guid accountId)
         {

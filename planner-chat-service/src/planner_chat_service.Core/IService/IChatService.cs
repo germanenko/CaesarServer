@@ -22,5 +22,6 @@ namespace planner_chat_service.Core.IService
         Task<ServiceResponse<MessageBody>> SendMessageToChat(Guid senderId, Guid? senderDeviceId, Guid chatId, string content);
         Task<ServiceResponse<bool>> CreateOrUpdateMessageDraft(Guid accountId, Guid chatId, string content);
         Task<ServiceResponse<List<ChatSettingsBody>>> GetChatsSettings(Guid accountId);
+        Task<ServiceResponse<List<ChatStateBody>>> GetChatsManifest(Guid accountId, Guid sessionId, ChatType personal);
     }
 }
