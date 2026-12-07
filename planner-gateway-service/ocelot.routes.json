@@ -1175,6 +1175,19 @@
             "UpstreamHttpMethod": [ "GET" ]
         },
 
+        {
+            "DownstreamPathTemplate": "/api/chatsManifest",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 8090
+                }
+            ],
+            "UpstreamPathTemplate": "/api/chatsManifest",
+            "UpstreamHttpMethod": [ "GET" ]
+        },
+
 	{
             "DownstreamPathTemplate": "/api/chat",
             "DownstreamScheme": "http",

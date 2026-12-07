@@ -27,6 +27,7 @@ namespace planner_client_package.Entities
 
             result.AddIfNotNull(ChatSettings);
             result.AddIfNotNull(Partner);
+            result.AddIfNotNull(State);
 
             return result;
         }
