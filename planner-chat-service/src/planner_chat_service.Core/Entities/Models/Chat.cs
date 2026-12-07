@@ -9,7 +9,7 @@ namespace planner_chat_service.Core.Entities.Models
         public ChatType ChatType { get; set; }
         public Guid? TaskId { get; set; }
 
-        public List<ChatMessage> Messages { get; set; } = new();
+        public ICollection<ChatMessage> Messages { get; set; } = new List<ChatMessage>();
         public ICollection<ChatSettings> ChatSettings { get; set; } = new List<ChatSettings>();
 
         public override ChatBody ToNodeBody()
@@ -21,7 +21,8 @@ namespace planner_chat_service.Core.Entities.Models
                 ImageUrl = Image,
                 ChatType = ChatType,
                 Name = Name,
-                SyncKind = SyncKind.Scope
+                SyncKind = SyncKind.Scope,
+                Messages = Messages.Select(m => m.ToNodeBody()).ToList(),
             };
         }
     }

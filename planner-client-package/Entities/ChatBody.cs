@@ -21,6 +21,8 @@ namespace planner_client_package.Entities
         public ChatEditBody ChatEdit { get; set; }
         public ChatSettingsBody ChatSettings { get; set; }
 
+        public List<MessageBody> Messages { get; set; } = new();
+
         public override IEnumerable<IBody> Extract()
         {
             var result = base.Extract().ToList();
@@ -28,6 +30,7 @@ namespace planner_client_package.Entities
             result.AddIfNotNull(ChatSettings);
             result.AddIfNotNull(Partner);
             result.AddIfNotNull(State);
+            result.AddRangeIfNotNull(Messages);
 
             return result;
         }

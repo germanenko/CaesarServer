@@ -25,7 +25,6 @@ namespace planner_chat_service.App.Service
     public class ChatService : IChatService
     {
         private readonly IChatRepository _chatRepository;
-        private readonly INodeRepository _nodeRepository;
         private readonly IChatConnectionService _chatConnectionService;
         private readonly IChatConnector _chatConnector;
         private readonly IPublisherService _notifyService;
@@ -35,7 +34,6 @@ namespace planner_chat_service.App.Service
 
         public ChatService(
             IChatRepository chatRepository,
-            INodeRepository nodeRepository,
             IChatConnectionService chatConnectionService,
             IChatConnector chatConnector,
             IPublisherService notifyService,
@@ -44,7 +42,6 @@ namespace planner_chat_service.App.Service
             ILogger<ChatService> logger)
         {
             _chatRepository = chatRepository;
-            _nodeRepository = nodeRepository;
             _chatConnectionService = chatConnectionService;
             _chatConnector = chatConnector;
             _notifyService = notifyService;
@@ -169,16 +166,9 @@ namespace planner_chat_service.App.Service
             //ChatType chatType
             )
         {
-            var chats = chatsIds;// await _chatRepository.GetAvailableChats(accountId, sessionId, chatType);
+            var chats = await _chatRepository.GetChatsByIds(chatsIds);
 
-            foreach (var chat in chats)
-            {
-                chats.AddRange((await _chatRepository.GetMessagesAsync(chat, 30, 0)).Select(x => x.Id));
-            }
-
-            var nodes = await _nodeRepository.GetNodesByIds(chats);
-
-            if (nodes.IsNullOrEmpty())
+            if (chats.IsNullOrEmpty())
             {
                 return new ServiceResponse<IEnumerable<NodeBody>>()
                 {
@@ -191,30 +181,28 @@ namespace planner_chat_service.App.Service
             var messageBodies = new List<MessageBody>();
             var others = new List<NodeBody>();
 
-            foreach (var node in nodes)
+            foreach (var chat in chats)
             {
-                if (node is Chat chat)
-                {
-                    var chatState = await _chatRepository.GetOrCreateChatState(chat.Id);
-                    var chatUserState = await _chatRepository.GetOrCreateChatUserState(chat.Id, accountId);
-                    var chatEdit = await _chatRepository.GetLastChatEdit(chat.Id);
+                var chatState = await _chatRepository.GetOrCreateChatState(chat.Id);
+                var chatUserState = await _chatRepository.GetOrCreateChatUserState(chat.Id, accountId);
+                var chatEdit = await _chatRepository.GetLastChatEdit(chat.Id);
 
-                    var chatBody = chat.ToNodeBody();
+                var chatBody = chat.ToNodeBody();
 
-                    chatBody.Name = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ChatName ?? "Chat";
-                    chatBody.State = chatState.ToBody();
-                    chatBody.UserState = chatUserState.ToBody();
-                    chatBody.ChatEdit = chatEdit?.ToBody();
-                    chatBody.ChatSettings = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ToBody();
+                chatBody.Name = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ChatName ?? "Chat";
+                chatBody.State = chatState.ToBody();
+                chatBody.UserState = chatUserState.ToBody();
+                chatBody.ChatEdit = chatEdit?.ToBody();
+                chatBody.ChatSettings = chat.ChatSettings.FirstOrDefault(x => x.AccountId == accountId)?.ToBody();
 
-                    var partnerId = chat.ChatSettings.FirstOrDefault(x => x.AccountId != accountId)?.AccountId;
+                var partnerId = chat.ChatSettings.FirstOrDefault(x => x.AccountId != accountId)?.AccountId;
 
-                    if (partnerId.HasValue)
-                        chatBody.Partner = await _userService.GetUserData(partnerId.Value);
+                if (partnerId.HasValue)
+                    chatBody.Partner = await _userService.GetUserData(partnerId.Value);
 
-                    chatBodies.Add(chatBody);
-                }
-                else if (node is ChatMessage chatMessage)
+                chatBodies.Add(chatBody);
+
+                foreach (var chatMessage in chat.Messages)
                 {
                     if (!chatMessage.IsDeleted)
                         messageBodies.Add(chatMessage.ToNodeBody());
@@ -227,10 +215,7 @@ namespace planner_chat_service.App.Service
                         .ToHashSet();
 
                     messageBodies.RemoveAll(x => hiddenIds.Contains(x.Id));
-                }
-                else
-                {
-                    others.Add(node.ToNodeBody());
+
                 }
             }
 

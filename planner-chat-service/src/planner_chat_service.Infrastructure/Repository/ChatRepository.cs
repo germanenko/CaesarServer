@@ -625,5 +625,14 @@ namespace planner_chat_service.Infrastructure.Repository
             await _context.SaveChangesAsync();
             return true;
         }
+
+
+        public async Task<List<Chat>> GetChatsByIds(List<Guid> chatsIds)
+        {
+            return await _context.Chats
+                .Include(x => x.Messages)
+                .Where(c => chatsIds.Contains(c.Id))
+                .ToListAsync();
+        }
     }
 }

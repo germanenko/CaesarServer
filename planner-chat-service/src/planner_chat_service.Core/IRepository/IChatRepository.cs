@@ -32,5 +32,6 @@ namespace planner_chat_service.Core.IRepository
         Task<ChatMessage?> DeleteMessageForMe(Guid accountId, Guid messageId);
         Task<bool> CreateOrUpdateMessageDraft(ChatSettings chatSettings, string content);
         Task<List<ChatState>> GetChatStates(List<Guid> chatIds);
+        Task<List<Chat>> GetChatsByIds(List<Guid> chatsIds);
     }
 }
