@@ -230,6 +230,21 @@ namespace planner_node_service.App.Service
         }
 
 
+        // Сервисное добавление или обновление ноды
+        public async Task<ServiceResponse<NodeBody>> AddOrUpdateNode(NodeBody nodeBody)
+        {
+            var newNode = await _nodeRepository.AddOrUpdateNode(nodeBody);
+
+            return new ServiceResponse<NodeBody>()
+            {
+                IsSuccess = true,
+                StatusCode = System.Net.HttpStatusCode.OK,
+                Body = newNode
+            };
+        }
+
+
+
         // Удаление ноды
         public async Task<ServiceResponse<bool>> DeleteNode(Guid accountId, Guid nodeId)
         {

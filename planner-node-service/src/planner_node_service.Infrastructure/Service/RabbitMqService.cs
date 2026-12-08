@@ -129,7 +129,7 @@ namespace planner_node_service.Infrastructure.Service
                 var accessService = scope.ServiceProvider.GetRequiredService<IAccessService>();
                 var notificationService = scope.ServiceProvider.GetRequiredService<INotificationService>();
 
-                await nodeService.AddOrUpdateScope(BodyConverter.ServerToClientBody(result.Chat));
+                await nodeService.AddOrUpdateNode(BodyConverter.ServerToClientBody(result.Chat));
 
                 foreach (var participant in result.ParticipantIds)
                 {
