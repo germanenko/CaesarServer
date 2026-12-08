@@ -631,6 +631,7 @@ namespace planner_chat_service.Infrastructure.Repository
         {
             return await _context.Chats
                 .Include(x => x.Messages)
+                .Include(x => x.ChatSettings)
                 .Where(c => chatsIds.Contains(c.Id))
                 .ToListAsync();
         }

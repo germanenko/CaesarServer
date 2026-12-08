@@ -202,7 +202,7 @@ namespace planner_chat_service.App.Service
                         {
                             try
                             {
-                                await _notifyService.Publish(new NotificationBody(x.AccountId, user.Nickname, message.Content, NotificationType.ChatMessage, data), PublishEvent.SendNotification);
+                                await _notifyService.Publish(new NotificationBody(x.AccountId, user.Nickname, message.Content, NotificationType.ChatMessage, data), PublishEvent.SendNotification, false);
                             }
                             catch (Exception ex)
                             {
