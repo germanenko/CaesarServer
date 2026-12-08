@@ -28,7 +28,7 @@ namespace planner_node_service.Infrastructure.Repository
 
             var scopeIds = syncScopesAccess.Select(x => x.ScopeId).ToList();
 
-            var scopes = await _context.Nodes.Where(x => scopeIds.Contains(x.Id) && x.Type != NodeType.Chat).ToListAsync();
+            var scopes = await _context.Nodes.Where(x => scopeIds.Contains(x.Id)).ToListAsync();
 
             return scopes;
         }
