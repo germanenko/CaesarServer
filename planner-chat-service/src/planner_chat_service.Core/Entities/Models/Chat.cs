@@ -21,7 +21,7 @@ namespace planner_chat_service.Core.Entities.Models
                 ImageUrl = Image,
                 ChatType = ChatType,
                 Name = Name,
-                SyncKind = SyncKind.Scope,
+                SyncKind = SyncKind.None,
                 Messages = Messages.Select(m => m.ToNodeBody()).ToList(),
             };
         }
