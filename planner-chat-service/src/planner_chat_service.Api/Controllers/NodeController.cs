@@ -41,5 +41,21 @@ namespace planner_chat_service.Api.Controllers
 
             return StatusCode((int)result.StatusCode, new Response<IEnumerable<NodeBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
         }
+
+
+        [HttpGet("chat/getNodesByIdsServer")]
+        [SwaggerOperation("Получить ноды по ID")]
+        [SwaggerResponse(200)]
+        public async Task<IActionResult> GetNodesByIds(
+            [FromQuery] List<Guid> nodeIds,
+            [FromQuery] Guid accountId
+        )
+        {
+            var result = await _nodeService.GetNodesByIds(accountId, nodeIds);
+            if (result.IsSuccess)
+                return StatusCode((int)result.StatusCode, new Response<IEnumerable<NodeBody>>() { Body = result.Body });
+
+            return StatusCode((int)result.StatusCode, new Response<IEnumerable<NodeBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
+        }
     }
 }

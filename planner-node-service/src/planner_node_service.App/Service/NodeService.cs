@@ -546,7 +546,7 @@ namespace planner_node_service.App.Service
             var result = new List<NodeBody>();
 
             result.AddRange(await GetContentNodesByIdAsync(requestBodies) ?? new List<NodeBody>());
-            //result.AddRange(await GetChatNodesByIdAsync(accountId, requestBodies) ?? new List<NodeBody>());
+            result.AddRange(await GetChatNodesByIdAsync(accountId, requestBodies) ?? new List<NodeBody>());
 
             foreach (var node in result)
             {
@@ -663,7 +663,7 @@ namespace planner_node_service.App.Service
 
             var queryString = string.Join("&", nodeIds.Select(id => $"nodeIds={id}&accountId={accountId}"));
 
-            var response = await client.GetAsync($"chat/getNodesByIds?{queryString}");
+            var response = await client.GetAsync($"chat/getNodesByIdsServer?{queryString}");
 
             if (response.StatusCode == HttpStatusCode.OK)
             {
