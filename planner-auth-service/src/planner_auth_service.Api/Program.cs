@@ -24,6 +24,7 @@ using planner_server_package.Idempotency;
 using planner_server_package.Idempotency.Interface;
 using planner_server_package.RabbitMQ;
 using Swashbuckle.AspNetCore.Filters;
+using System.Security.Authentication;
 using System.Text;
 
 Env.Load();
@@ -38,7 +39,10 @@ builder.WebHost.UseKestrel(options =>
 {
     options.ListenAnyIP(8888, listenOptions =>
     {
-        listenOptions.UseHttps("/https/local.pfx", "*Scores");
+        listenOptions.UseHttps("/https/local.pfx", "*Scores", httpsOptions =>
+        {
+            httpsOptions.SslProtocols = SslProtocols.Tls13;
+        });
     });
 });
 

@@ -86,6 +86,8 @@ namespace planner_common_package.Enums
 
         // Design
         DownloadTheme,
-        DownloadAllThemes
+        DownloadAllThemes,
+
+        HealthCheck
     }
 }
