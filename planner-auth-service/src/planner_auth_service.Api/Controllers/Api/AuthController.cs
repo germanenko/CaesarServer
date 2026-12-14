@@ -10,6 +10,7 @@ using planner_server_package.Entities;
 using planner_server_package.Idempotency.Interface;
 using Sprache;
 using Swashbuckle.AspNetCore.Annotations;
+using System.Diagnostics;
 using System.Net;
 
 namespace planner_auth_service.Api.Controllers.Api
@@ -21,12 +22,14 @@ namespace planner_auth_service.Api.Controllers.Api
         private readonly IAuthService _authService;
         private readonly IJwtService _jwtService;
         private readonly IIdempotencyService _idempotencyService;
+        private readonly ILogger<AuthController> _logger;
 
-        public AuthController(IAuthService authService, IJwtService jwtService, IIdempotencyService idempotencyService)
+        public AuthController(IAuthService authService, IJwtService jwtService, IIdempotencyService idempotencyService, ILogger<AuthController> logger)
         {
             _authService = authService;
             _jwtService = jwtService;
             _idempotencyService = idempotencyService;
+            _logger = logger;
         }
 
 
@@ -229,9 +232,13 @@ namespace planner_auth_service.Api.Controllers.Api
             [FromHeader(Name = nameof(HttpRequestHeader.Authorization))] string token
         )
         {
+            var sw = Stopwatch.StartNew();
+
             var isValid = _jwtService.ValidateToken(token);
             var payload = _jwtService.GetTokenPayload(token);
 
+            sw.Stop();
+            _logger.LogInformation($"Token validation took {sw.ElapsedMilliseconds} ms");
 
             if (isValid)
                 return StatusCode((int)HttpStatusCode.OK, new Response<bool>() { Body = true });

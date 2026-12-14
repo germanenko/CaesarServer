@@ -113,12 +113,7 @@ namespace planner_file_service.Api.Controllers
         [SwaggerResponse(StatusCodes.Status200OK, "Архив скачан", Type = typeof(FileStreamResult))]
         public async Task<IActionResult> DownloadAllThemes()
         {
-            var totalSw = Stopwatch.StartNew();
-            var sw = Stopwatch.StartNew();
-
             var themeFiles = Directory.GetFiles(_storagePath, "*.flat.json");
-            _logger.LogInformation("GetFiles: {Elapsed}ms, files: {Count}", sw.ElapsedMilliseconds, themeFiles.Length);
-            sw.Restart();
 
             if (themeFiles.Length == 0)
                 return NotFound(new { error = "No theme files found" });
@@ -130,14 +125,11 @@ namespace planner_file_service.Api.Controllers
 
             var hash = ComputeHash(string.Join("|", versionParts));
             var etag = $"\"{hash}\"";
-            _logger.LogInformation("ComputeHash: {Elapsed}ms, ETag: {ETag}", sw.ElapsedMilliseconds, etag);
-            sw.Restart();
 
             var ifNoneMatch = Request.Headers.IfNoneMatch.ToString();
             if (!string.IsNullOrEmpty(ifNoneMatch) &&
                 ifNoneMatch.Split(',').Any(t => t.Trim() == etag || t.Trim() == "*"))
             {
-                _logger.LogInformation("304 Not Modified, total: {Elapsed}ms", totalSw.ElapsedMilliseconds);
                 return StatusCode(StatusCodes.Status304NotModified);
             }
 
@@ -157,25 +149,14 @@ namespace planner_file_service.Api.Controllers
                     }
                 }
             }
-            _logger.LogInformation("BuildZip: {Elapsed}ms", sw.ElapsedMilliseconds);
-            sw.Restart();
 
             var zipBytes = memoryStream.ToArray();
-            _logger.LogInformation("ToArray: {Elapsed}ms, size: {Size}", sw.ElapsedMilliseconds, zipBytes.Length);
-            sw.Restart();
-
-            // Проверка — только для диагностики, в проде можно убрать
-            using (var check = new ZipArchive(new MemoryStream(zipBytes), ZipArchiveMode.Read))
-            {
-                _logger.LogInformation("VerifyZip: {Elapsed}ms, entries: {Count}", sw.ElapsedMilliseconds, check.Entries.Count);
-            }
 
             string filename = $"themes_{DateTime.Now:yyyyMMdd_HHmmss}.zip";
 
             Response.Headers.ETag = etag;
             Response.Headers.CacheControl = "no-cache";
 
-            _logger.LogInformation("Total before return: {Elapsed}ms", totalSw.ElapsedMilliseconds);
 
             return File(zipBytes, "application/zip", filename);
         }
