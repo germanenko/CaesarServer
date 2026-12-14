@@ -120,10 +120,9 @@ namespace planner_file_service.Api.Controllers
                 .Select(f => new FileInfo(f))
                 .Select(fi => $"{fi.Name}:{fi.LastWriteTimeUtc.Ticks}:{fi.Length}");
 
-            var hash = ComputeHash(string.Join("|", versionParts)); // SHA256 → hex
+            var hash = ComputeHash(string.Join("|", versionParts));
             var etag = $"\"{hash}\"";
 
-            // Проверка If-None-Match
             var ifNoneMatch = Request.Headers.IfNoneMatch.ToString();
             if (!string.IsNullOrEmpty(ifNoneMatch) &&
                 ifNoneMatch.Split(',').Any(t => t.Trim() == etag || t.Trim() == "*"))
@@ -150,6 +149,9 @@ namespace planner_file_service.Api.Controllers
 
             memoryStream.Position = 0;
             string filename = $"themes_{DateTime.Now:yyyyMMdd_HHmmss}.zip";
+
+            Response.Headers.ETag = etag;
+            Response.Headers.CacheControl = "no-cache";
 
             return File(memoryStream, "application/zip", filename);
         }
