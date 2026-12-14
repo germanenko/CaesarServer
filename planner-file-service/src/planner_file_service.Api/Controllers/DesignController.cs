@@ -19,18 +19,20 @@ namespace planner_file_service.Api.Controllers
         private readonly IFileUploaderService _fileUploaderService;
         private readonly IPublisherService _publisherService;
         private readonly IJwtService _jwtService;
+        private readonly ILogger<DesignController> _logger;
 
         private readonly string _storagePath;
 
         public DesignController(
             IFileUploaderService fileUploaderService,
             IPublisherService notifyService,
-            IJwtService jwtService)
+            IJwtService jwtService,
+            ILogger<DesignController> logger)
         {
             _fileUploaderService = fileUploaderService;
             _publisherService = notifyService;
             _jwtService = jwtService;
-
+            _logger = logger;
             _storagePath = Constants.LocalPathToStorages;
         }
 
@@ -148,6 +150,15 @@ namespace planner_file_service.Api.Controllers
             }
 
             memoryStream.Position = 0;
+
+
+            using (var check = new ZipArchive(memoryStream, ZipArchiveMode.Read, leaveOpen: true))
+            {
+                var entryCount = check.Entries.Count;
+                _logger.LogInformation("ZIP содержит {Count} файлов, размер {Size} байт", entryCount, memoryStream.Length);
+            }
+
+
             string filename = $"themes_{DateTime.Now:yyyyMMdd_HHmmss}.zip";
 
             Response.Headers.ETag = etag;
