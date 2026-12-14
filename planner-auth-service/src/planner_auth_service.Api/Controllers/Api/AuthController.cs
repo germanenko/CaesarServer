@@ -235,7 +235,6 @@ namespace planner_auth_service.Api.Controllers.Api
             var sw = Stopwatch.StartNew();
 
             var isValid = _jwtService.ValidateToken(token);
-            var payload = _jwtService.GetTokenPayload(token);
 
             sw.Stop();
             _logger.LogInformation($"Token validation took {sw.ElapsedMilliseconds} ms");
