@@ -8,6 +8,7 @@ using planner_server_package.RabbitMQ;
 using Swashbuckle.AspNetCore.Annotations;
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace planner_file_service.Api.Controllers
 {
@@ -114,6 +115,22 @@ namespace planner_file_service.Api.Controllers
             if (themeFiles.Length == 0)
                 return NotFound(new { error = "No theme files found" });
 
+            var versionParts = themeFiles
+                .OrderBy(f => f)
+                .Select(f => new FileInfo(f))
+                .Select(fi => $"{fi.Name}:{fi.LastWriteTimeUtc.Ticks}:{fi.Length}");
+
+            var hash = ComputeHash(string.Join("|", versionParts)); // SHA256 → hex
+            var etag = $"\"{hash}\"";
+
+            // Проверка If-None-Match
+            var ifNoneMatch = Request.Headers.IfNoneMatch.ToString();
+            if (!string.IsNullOrEmpty(ifNoneMatch) &&
+                ifNoneMatch.Split(',').Any(t => t.Trim() == etag || t.Trim() == "*"))
+            {
+                return StatusCode(StatusCodes.Status304NotModified);
+            }
+
             var memoryStream = new MemoryStream();
 
             using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, true))
@@ -136,6 +153,15 @@ namespace planner_file_service.Api.Controllers
 
             return File(memoryStream, "application/zip", filename);
         }
+
+
+        private static string ComputeHash(string input)
+        {
+            using var sha = SHA256.Create();
+            var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(input));
+            return Convert.ToHexString(bytes);
+        }
+
 
         private async Task<string> CalculateMD5Async(string filePath)
         {
