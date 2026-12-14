@@ -41,7 +41,8 @@ builder.WebHost.UseKestrel(options =>
     {
         listenOptions.UseHttps("/https/local.pfx", "*Scores", httpsOptions =>
         {
-            httpsOptions.SslProtocols = SslProtocols.Tls13;
+            httpsOptions.SslProtocols =
+                SslProtocols.Tls12 | SslProtocols.Tls13;
         });
     });
 });
