@@ -149,22 +149,21 @@ namespace planner_file_service.Api.Controllers
                 }
             }
 
-            memoryStream.Position = 0;
+            // Проверка — только для диагностики, в проде можно убрать
+            var zipBytes = memoryStream.ToArray();
 
-
-            using (var check = new ZipArchive(memoryStream, ZipArchiveMode.Read, leaveOpen: true))
+            using (var check = new ZipArchive(new MemoryStream(zipBytes), ZipArchiveMode.Read))
             {
-                var entryCount = check.Entries.Count;
-                _logger.LogInformation("ZIP содержит {Count} файлов, размер {Size} байт", entryCount, memoryStream.Length);
+                _logger.LogInformation("ZIP содержит {Count} файлов, размер {Size} байт",
+                    check.Entries.Count, zipBytes.Length);
             }
-
 
             string filename = $"themes_{DateTime.Now:yyyyMMdd_HHmmss}.zip";
 
             Response.Headers.ETag = etag;
             Response.Headers.CacheControl = "no-cache";
 
-            return File(memoryStream, "application/zip", filename);
+            return File(zipBytes, "application/zip", filename);
         }
 
 
