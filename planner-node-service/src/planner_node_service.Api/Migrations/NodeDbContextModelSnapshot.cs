@@ -344,6 +344,8 @@ namespace planner_node_service.Api.Migrations
                     b.HasIndex("ScopeId", "AccountId")
                         .IsUnique();
 
+                    b.HasIndex("AccountId", "Permission", "ScopeId");
+
                     b.ToTable("SyncScopeAccess");
                 });
 

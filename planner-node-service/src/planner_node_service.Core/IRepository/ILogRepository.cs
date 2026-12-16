@@ -12,5 +12,6 @@ namespace planner_node_service.Core.IRepository
     {
         Task<History?> GetLastHistory(Guid nodeId);
         Task<ContentLog?> GetLastLogForScope(Guid scopeId);
+        Task<List<ContentLog>> GetLastLogsForScopes(List<Guid> scopeIds);
     }
 }

@@ -500,11 +500,9 @@ namespace planner_node_service.App.Service
         public async Task<ServiceResponse<List<EntityVersionBody>>> GetScopesManifest(Guid accountId)
         {
             // Получаем Scope'и, к которым у пользователя есть доступ
-            var nodes = await _scopeRepository.GetScopes(accountId);
+            var scopesIds = await _scopeRepository.GetScopesIds(accountId);
 
-            var bodies = nodes.Select(x => x.ToNodeBody()).ToList();
-
-            if (bodies.IsNullOrEmpty())
+            if (scopesIds.IsNullOrEmpty())
             {
                 return new ServiceResponse<List<EntityVersionBody>>()
                 {
@@ -514,22 +512,13 @@ namespace planner_node_service.App.Service
             }
 
             // Создаем список для хранения информации о версиях Scope'ов, который будет возвращен клиенту
-            List<EntityVersionBody> logs = new List<EntityVersionBody>();
-            foreach (var item in bodies!)
+            var lastLogs = await _logRepository.GetLastLogsForScopes(scopesIds.ToList());
+
+            var logs = lastLogs.Select(log => new EntityVersionBody()
             {
-                var log = await _logRepository.GetLastLogForScope(item.Id);
-
-                if (log != null)
-                {
-                    var entityVersion = new EntityVersionBody()
-                    {
-                        EntityId = log.ScopeId,
-                        Version = log.ScopeVersion
-                    };
-
-                    logs.Add(entityVersion);
-                }
-            }
+                EntityId = log.ScopeId,
+                Version = log.ScopeVersion
+            }).ToList();
 
             return new ServiceResponse<List<EntityVersionBody>>()
             {

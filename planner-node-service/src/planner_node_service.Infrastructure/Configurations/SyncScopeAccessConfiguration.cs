@@ -11,6 +11,8 @@ namespace planner_node_service.Infrastructure.Configurations
             builder.HasIndex(e => new { e.ScopeId, e.AccountId })
                 .IsUnique();
 
+            builder.HasIndex(e => new { e.AccountId, e.Permission, e.ScopeId });
+
             builder.HasOne(e => e.Scope)
                 .WithMany()
                 .HasForeignKey(e => e.ScopeId)

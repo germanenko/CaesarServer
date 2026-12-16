@@ -30,5 +30,18 @@ namespace planner_node_service.Infrastructure.Repository
 
             return log;
         }
+
+
+        // Получение последних логов для скопов
+        public async Task<List<ContentLog>> GetLastLogsForScopes(List<Guid> scopeIds)
+        {
+            var lastLogs = await _context.ContentLogs
+                .Where(x => scopeIds.Contains(x.ScopeId))
+                .GroupBy(x => x.ScopeId)
+                .Select(g => g.OrderByDescending(x => x.Seq).FirstOrDefault())
+                .ToListAsync();
+
+            return lastLogs;
+        }
     }
 }

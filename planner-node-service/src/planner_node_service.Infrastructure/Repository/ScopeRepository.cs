@@ -5,6 +5,7 @@ using planner_node_service.Core.Entities.Models;
 using planner_node_service.Core.IRepository;
 using planner_node_service.Infrastructure.Data;
 using System.Security;
+using static NpgsqlTypes.NpgsqlTsQuery;
 
 namespace planner_node_service.Infrastructure.Repository
 {
@@ -24,14 +25,44 @@ namespace planner_node_service.Infrastructure.Repository
         {
             await ClearExcessSyncScopeAccess(accountId);
 
-            var syncScopesAccess = await _context.SyncScopeAccess.Where(x => x.AccountId == accountId && x.Permission > Permission.None).ToListAsync();
+            //var syncScopesAccess = await _context.SyncScopeAccess.Where(x => x.AccountId == accountId && x.Permission > Permission.None).ToListAsync();
 
-            var scopeIds = syncScopesAccess.Select(x => x.ScopeId).ToList();
+            //var scopeIds = syncScopesAccess.Select(x => x.ScopeId).ToList();
 
-            var scopes = await _context.Nodes.Where(x => scopeIds.Contains(x.Id)).ToListAsync();
+            //var scopes = await _context.Nodes.Where(x => scopeIds.Contains(x.Id)).ToListAsync();
+
+            var scopes = await _context.Nodes
+            .Where(x => _context.SyncScopeAccess
+                .Any(a => a.AccountId == accountId
+                       && a.Permission > Permission.None
+                       && a.ScopeId == x.Id))
+            .ToListAsync();
 
             return scopes;
         }
+
+
+        public async Task<IEnumerable<Guid>?> GetScopesIds(Guid accountId)
+        {
+            await ClearExcessSyncScopeAccess(accountId);
+
+            //var syncScopesAccess = await _context.SyncScopeAccess.Where(x => x.AccountId == accountId && x.Permission > Permission.None).ToListAsync();
+
+            //var scopeIds = syncScopesAccess.Select(x => x.ScopeId).ToList();
+
+            //var scopes = await _context.Nodes.Where(x => scopeIds.Contains(x.Id)).ToListAsync();
+
+            var scopes = await _context.Nodes
+            .Where(x => _context.SyncScopeAccess
+                .Any(a => a.AccountId == accountId
+                       && a.Permission > Permission.None
+                       && a.ScopeId == x.Id))
+            .Select(x => x.Id)
+            .ToListAsync();
+
+            return scopes;
+        }
+
 
         // Получение скоупа для ноды
         public async Task<Node?> GetNodeScopeAsync(Guid nodeId)
@@ -125,7 +156,7 @@ namespace planner_node_service.Infrastructure.Repository
         public async Task ClearExcessSyncScopeAccess(Guid accountId)
         {
             // Получение субъекта доступа для пользователя
-            var userSubject = await _context.UserAccessSubjects.FirstOrDefaultAsync(x => x.AccountId == accountId);
+            var userSubject = await _context.UserAccessSubjects.AsNoTracking().FirstOrDefaultAsync(x => x.AccountId == accountId);
 
             if (userSubject == null)
             {
@@ -133,56 +164,71 @@ namespace planner_node_service.Infrastructure.Repository
             }
 
             // Получение всех правил доступа для данного субъекта
-            var rules = await _context.AccessRules.Include(x => x.Node).Where(x => x.SubjectId == userSubject.Id).ToListAsync();
+            var ruleNodeIds = await _context.AccessRules.AsNoTracking().Where(x => x.SubjectId == userSubject.Id).Select(x => x.NodeId).ToListAsync();
 
-            var ruleNodes = rules.Select(x => x.Node).ToList();
+
+            if (ruleNodeIds.Count == 0)
+            {
+                // Нет правил — удаляем все SyncScopeAccess для аккаунта
+                var allExcess = await _context.SyncScopeAccess
+                    .Where(x => x.AccountId == accountId)
+                    .ToListAsync();
+                _context.SyncScopeAccess.RemoveRange(allExcess);
+                await _context.SaveChangesAsync();
+                return;
+            }
+
+            var scopeIds = await GetNodeScopeIdsAsync(ruleNodeIds);
 
             var scopes = new List<Node>();
 
-            // Для каждой ноды, связанной с правилом доступа, определяем его Scope
-            foreach (var node in ruleNodes)
-            {
-                var scope = await GetNodeScopeAsync(node.Id);
-
-                if (scope != null)
-                    scopes.Add(scope);
-            }
-
-            var scopeIds = scopes.Select(x => x.Id).ToList();
 
             // Получение последних логов доступа для каждого Scope
             var lastLogs = await _context.AccessLogs
+                .AsNoTracking()
                 .Where(x => scopeIds.Contains(x.ScopeId))
                 .GroupBy(x => x.ScopeId)
-                .Select(g => g.OrderByDescending(x => x.Seq).First())
+                .Select(g => new
+                {
+                    ScopeId = g.Key,
+                    LastLog = g.OrderByDescending(x => x.Seq).First()
+                })
                 .ToListAsync();
 
-            // Получение всех записей SyncScopeAccess для данного аккаунта, которые не соответствуют текущим доступным Scope
-            var excessSyncScopes = await _context.SyncScopeAccess.Where(x => x.AccountId == accountId && !scopeIds.Contains(x.ScopeId)).ToListAsync();
+            var lastLogByScope = lastLogs.ToDictionary(x => x.ScopeId, x => x.LastLog);
 
-            // Удаление лишних записей SyncScopeAccess
-            _context.SyncScopeAccess.RemoveRange(excessSyncScopes);
+            var existingSyncScopes = await _context.SyncScopeAccess
+                .Where(x => x.AccountId == accountId)
+                .ToListAsync();
 
-            // Обновление или добавление записей SyncScopeAccess для текущих Scope
+            var existingByScope = existingSyncScopes.ToDictionary(x => x.ScopeId);
+
+            var excess = existingSyncScopes
+                .Where(x => !scopeIds.Contains(x.ScopeId))
+                .ToList();
+
+            _context.SyncScopeAccess.RemoveRange(excess);
+
+            var accessByScope = await GetScopeAccessBatchAsync(userSubject.Id, scopeIds);
+
+
             foreach (var scopeId in scopeIds)
             {
-                var log = lastLogs.FirstOrDefault(x => x.ScopeId == scopeId);
+                lastLogByScope.TryGetValue(scopeId, out var log);
+                existingByScope.TryGetValue(scopeId, out var cache);
+                accessByScope.TryGetValue(scopeId, out var access);
 
-                var access = await CheckScopeAccess(accountId, scopeId);
-                Permission permission = Permission.Meta;
-
-                var cache = await _context.SyncScopeAccess.FirstOrDefaultAsync(x => x.AccountId == accountId && x.ScopeId == scopeId);
+                var permission = Permission.Meta;
 
                 if (log != null)
                 {
-                    if (log.ScopeId == access!.NodeId)
+                    if (access != null && log.ScopeId == access.ScopeId)
                         permission = access.Permission;
                     else
                         permission = Permission.Meta;
 
                     if (cache != null)
                     {
-
                         if (cache.GraphRevisionUsed < log.GraphRevision ||
                             cache.RulesRevisionUsed < log.RulesRevision)
                         {
@@ -193,7 +239,7 @@ namespace planner_node_service.Infrastructure.Repository
                     }
                     else
                     {
-                        await _context.SyncScopeAccess.AddAsync(new SyncScopeAccess()
+                        _context.SyncScopeAccess.Add(new SyncScopeAccess
                         {
                             AccountId = accountId,
                             ScopeId = log.ScopeId,
@@ -203,24 +249,101 @@ namespace planner_node_service.Infrastructure.Repository
                         });
                     }
                 }
-                else
+                else if (cache == null)
                 {
-                    if (cache == null)
+                    _context.SyncScopeAccess.Add(new SyncScopeAccess
                     {
-                        await _context.SyncScopeAccess.AddAsync(new SyncScopeAccess()
-                        {
-                            AccountId = accountId,
-                            ScopeId = scopeId,
-                            Permission = permission,
-                            GraphRevisionUsed = 0,
-                            RulesRevisionUsed = 0
-                        });
-                    }
+                        AccountId = accountId,
+                        ScopeId = scopeId,
+                        Permission = permission,
+                        GraphRevisionUsed = 0,
+                        RulesRevisionUsed = 0
+                    });
                 }
             }
 
             await _context.SaveChangesAsync();
         }
 
+        private async Task<List<Guid>> GetNodeScopeIdsAsync(List<Guid> nodeIds)
+        {
+            if (nodeIds == null || nodeIds.Count == 0)
+                return new List<Guid>();
+
+            var nodeKindMap = new Dictionary<Guid, SyncKind>();
+            var parentMap = new Dictionary<Guid, Guid>();
+
+            var frontier = new HashSet<Guid>(nodeIds);
+            var visited = new HashSet<Guid>();
+
+            // Поднимаемся уровнями, пока есть новые ноды
+            while (frontier.Count > 0)
+            {
+                var current = frontier.Where(id => visited.Add(id)).ToList();
+                if (current.Count == 0) break;
+
+                var nodes = await _context.Nodes
+                    .AsNoTracking()
+                    .Where(x => current.Contains(x.Id))
+                    .Select(x => new { x.Id, x.SyncKind })
+                    .ToListAsync();
+
+                foreach (var n in nodes)
+                    nodeKindMap[n.Id] = n.SyncKind;
+
+                // Если все текущие — Scope, дальше не идём
+                if (nodes.All(n => n.SyncKind == SyncKind.Scope))
+                    break;
+
+                var links = await _context.NodeLinks
+                    .AsNoTracking()
+                    .Where(x => current.Contains(x.ChildId))
+                    .Select(x => new { x.ChildId, x.ParentId })
+                    .ToListAsync();
+
+                foreach (var l in links)
+                    parentMap[l.ChildId] = l.ParentId;
+
+                frontier = new HashSet<Guid>(links.Select(l => l.ParentId).Where(id => id != Guid.Empty));
+            }
+
+            var result = new HashSet<Guid>();
+            foreach (var nodeId in nodeIds)
+            {
+                var currentId = nodeId;
+                var localVisited = new HashSet<Guid>();
+                while (currentId != Guid.Empty && localVisited.Add(currentId))
+                {
+                    if (nodeKindMap.TryGetValue(currentId, out var kind) && kind == SyncKind.Scope)
+                    {
+                        result.Add(currentId);
+                        break;
+                    }
+                    if (!parentMap.TryGetValue(currentId, out var parentId) || parentId == Guid.Empty)
+                        break;
+                    currentId = parentId;
+                }
+            }
+
+            return result.ToList();
+        }
+
+        private record ScopeAccessInfo(Guid ScopeId, Permission Permission);
+        private async Task<Dictionary<Guid, ScopeAccessInfo>> GetScopeAccessBatchAsync(
+            Guid userSubjectId, List<Guid> scopeIds)
+        {
+            // Замените на реальный запрос, который возвращает Permission и NodeId
+            // для всех scopeIds сразу
+            var rules = await _context.AccessRules
+                .AsNoTracking()
+                .Where(x => x.SubjectId == userSubjectId && scopeIds.Contains(x.NodeId))
+                .Select(x => new { x.NodeId, x.Permission })
+                .ToListAsync();
+
+            return rules.ToDictionary(x => x.NodeId, x => new ScopeAccessInfo(
+                x.NodeId,
+                x.Permission
+            ));
+        }
     }
 }

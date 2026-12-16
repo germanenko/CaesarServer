@@ -14,5 +14,6 @@ namespace planner_node_service.Core.IRepository
         Task<ContentLog?> GetScopeVersionByChildNode(Guid childNode);
         Task<AccessRule?> CheckScopeAccess(Guid accountId, Guid scopeId);
         Task<IEnumerable<Node>?> GetScopes(Guid accountId);
+        Task<IEnumerable<Guid>?> GetScopesIds(Guid accountId);
     }
 }
