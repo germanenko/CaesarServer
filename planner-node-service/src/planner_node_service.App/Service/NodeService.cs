@@ -548,7 +548,7 @@ namespace planner_node_service.App.Service
             // Создаем список для хранения информации о версиях Scope'ов, который будет возвращен клиенту
             var lastLogs = await _logRepository.GetLastLogsForScopes(scopesIds.ToList());
 
-            _logger.LogInformation($"GetScopesManifest: Retrieved {scopesIds?.Count() ?? 0} scope IDs for account {accountId} in {sw.ElapsedMilliseconds} ms");
+            _logger.LogWarning($"GetScopesManifest: Retrieved {scopesIds?.Count() ?? 0} scope IDs for account {accountId} in {sw.ElapsedMilliseconds} ms");
             sw.Stop();
 
             var logs = lastLogs.Select(log => new EntityVersionBody()
