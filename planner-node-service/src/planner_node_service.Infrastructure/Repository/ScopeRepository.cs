@@ -4,6 +4,7 @@ using planner_common_package.Enums;
 using planner_node_service.Core.Entities.Models;
 using planner_node_service.Core.IRepository;
 using planner_node_service.Infrastructure.Data;
+using System.Diagnostics;
 using System.Security;
 using static NpgsqlTypes.NpgsqlTsQuery;
 
@@ -44,7 +45,13 @@ namespace planner_node_service.Infrastructure.Repository
 
         public async Task<IEnumerable<Guid>?> GetScopesIds(Guid accountId)
         {
-            //await ClearExcessSyncScopeAccess(accountId);
+            var sw = Stopwatch.StartNew();
+
+            await ClearExcessSyncScopeAccess(accountId);
+
+            _logger.LogInformation($"ClearExcessSyncScopeAccess executed in {sw.ElapsedMilliseconds} ms");
+
+            sw.Restart();
 
             //var syncScopesAccess = await _context.SyncScopeAccess.Where(x => x.AccountId == accountId && x.Permission > Permission.None).ToListAsync();
 
@@ -59,6 +66,10 @@ namespace planner_node_service.Infrastructure.Repository
                        && a.ScopeId == x.Id))
             .Select(x => x.Id)
             .ToListAsync();
+
+            _logger.LogInformation($"Scopes collect for {sw.ElapsedMilliseconds} ms");
+
+            sw.Stop();
 
             return scopes;
         }
