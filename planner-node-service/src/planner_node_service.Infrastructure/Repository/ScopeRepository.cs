@@ -44,7 +44,7 @@ namespace planner_node_service.Infrastructure.Repository
 
         public async Task<IEnumerable<Guid>?> GetScopesIds(Guid accountId)
         {
-            await ClearExcessSyncScopeAccess(accountId);
+            //await ClearExcessSyncScopeAccess(accountId);
 
             //var syncScopesAccess = await _context.SyncScopeAccess.Where(x => x.AccountId == accountId && x.Permission > Permission.None).ToListAsync();
 
