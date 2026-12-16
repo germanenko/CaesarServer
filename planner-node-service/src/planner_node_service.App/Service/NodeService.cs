@@ -131,8 +131,6 @@ namespace planner_node_service.App.Service
         // Получение нод по Id с учетом доступа и дополнительной информации из других сервисов
         public async Task<ServiceResponse<IEnumerable<NodeBody>>> GetNodesByIds(Guid accountId, List<Guid> nodeIds)
         {
-            _logger.LogInformation($"GetNodesByIds called with accountId: {accountId} and nodeIds: {string.Join(", ", nodeIds)}");
-
             if (nodeIds.IsNullOrEmpty())
             {
                 return new ServiceResponse<IEnumerable<NodeBody>>()
@@ -209,8 +207,6 @@ namespace planner_node_service.App.Service
         // Получение нод по Id с учетом доступа и дополнительной информации из других сервисов
         public async Task<ServiceResponse<IEnumerable<NodeBody>>> GetNodesByTypes(Guid accountId, List<NodeType> nodeTypes)
         {
-            _logger.LogInformation($"GetNodesByIds called with accountId: {accountId} and nodeTypes: {string.Join(", ", nodeTypes)}");
-
             var nodes = await _nodeRepository.GetNodesByTypes(accountId, nodeTypes);
 
             var result = nodes.DistinctBy(x => x.Id).Select(x => x.ToNodeBody()).ToList();
@@ -601,12 +597,6 @@ namespace planner_node_service.App.Service
             List<ISyncable> contentBodies = new List<ISyncable>();
             List<ISyncable> chatBodies = new List<ISyncable>();
 
-            foreach (var item in nodeBodies)
-            {
-                _logger.LogInformation(JsonSerializer.Serialize(item));
-                _logger.LogInformation(item.GetType().ToString());
-            }
-
             contentBodies.AddRange(nodeBodies.OfType<BoardBody>().Select(x => BodyConverter.ClientToServerBody(x)).ToList());
             contentBodies.AddRange(nodeBodies.OfType<ColumnBody>().Select(x => BodyConverter.ClientToServerBody(x)).ToList());
             contentBodies.AddRange(nodeBodies.OfType<JobBody>().Select(x => BodyConverter.ClientToServerBody(x)).ToList());
@@ -614,11 +604,6 @@ namespace planner_node_service.App.Service
             chatBodies.AddRange(nodeBodies.OfType<ChatBody>().Select(x => BodyConverter.ClientToServerBody(x)).ToList());
             chatBodies.AddRange(nodeBodies.OfType<MessageBody>().Select(x => BodyConverter.ClientToServerBody(x)).ToList());
             chatBodies.AddRange(nodeBodies.OfType<ChatSettingsBody>().Select(x => BodyConverter.ClientToServerBody(x)).ToList());
-
-
-            _logger.LogInformation(contentBodies.Count.ToString());
-            _logger.LogInformation(contentBodies[0].ToString());
-            _logger.LogInformation(JsonSerializer.Serialize(contentBodies));
 
 
             SyncEntitiesEvent contentNodesEvent = new SyncEntitiesEvent()
@@ -662,8 +647,6 @@ namespace planner_node_service.App.Service
             {
                 var resultString = await response.Content.ReadAsStringAsync();
 
-                _logger.LogInformation(resultString);
-
                 var options = new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = false,
@@ -699,8 +682,6 @@ namespace planner_node_service.App.Service
             if (response.StatusCode == HttpStatusCode.OK)
             {
                 var resultString = await response.Content.ReadAsStringAsync();
-
-                _logger.LogInformation(resultString);
 
                 var options = new JsonSerializerOptions
                 {

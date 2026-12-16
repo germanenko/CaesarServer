@@ -166,8 +166,13 @@ namespace planner_node_service.Infrastructure.Repository
 
         public async Task ClearExcessSyncScopeAccess(Guid accountId)
         {
-            // Получение субъекта доступа для пользователя
-            var userSubject = await _context.UserAccessSubjects.AsNoTracking().FirstOrDefaultAsync(x => x.AccountId == accountId);
+            var sw = Stopwatch.StartNew();
+
+            var userSubject = await _context.UserAccessSubjects
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.AccountId == accountId);
+
+            _logger.LogInformation($"1. userSubject: {sw.ElapsedMilliseconds}ms"); sw.Restart();
 
             if (userSubject == null)
             {
@@ -176,7 +181,7 @@ namespace planner_node_service.Infrastructure.Repository
 
             // Получение всех правил доступа для данного субъекта
             var ruleNodeIds = await _context.AccessRules.AsNoTracking().Where(x => x.SubjectId == userSubject.Id).Select(x => x.NodeId).ToListAsync();
-
+            _logger.LogInformation($"2. ruleNodeIds ({ruleNodeIds.Count}): {sw.ElapsedMilliseconds}ms"); sw.Restart();
 
             if (ruleNodeIds.Count == 0)
             {
@@ -190,6 +195,7 @@ namespace planner_node_service.Infrastructure.Repository
             }
 
             var scopeIds = await GetNodeScopeIdsAsync(ruleNodeIds);
+            _logger.LogInformation($"3. scopeIds ({scopeIds.Count}): {sw.ElapsedMilliseconds}ms"); sw.Restart();
 
             var scopes = new List<Node>();
 
@@ -206,11 +212,14 @@ namespace planner_node_service.Infrastructure.Repository
                 })
                 .ToListAsync();
 
+            _logger.LogInformation($"4. lastLogs: {sw.ElapsedMilliseconds}ms"); sw.Restart();
+
             var lastLogByScope = lastLogs.ToDictionary(x => x.ScopeId, x => x.LastLog);
 
             var existingSyncScopes = await _context.SyncScopeAccess
                 .Where(x => x.AccountId == accountId)
                 .ToListAsync();
+            _logger.LogInformation($"5. existingSyncScopes: {sw.ElapsedMilliseconds}ms"); sw.Restart();
 
             var existingByScope = existingSyncScopes.ToDictionary(x => x.ScopeId);
 
@@ -221,7 +230,7 @@ namespace planner_node_service.Infrastructure.Repository
             _context.SyncScopeAccess.RemoveRange(excess);
 
             var accessByScope = await GetScopeAccessBatchAsync(userSubject.Id, scopeIds);
-
+            _logger.LogInformation($"6. accessByScope: {sw.ElapsedMilliseconds}ms"); sw.Restart();
 
             foreach (var scopeId in scopeIds)
             {
@@ -274,6 +283,7 @@ namespace planner_node_service.Infrastructure.Repository
             }
 
             await _context.SaveChangesAsync();
+            _logger.LogInformation($"7. SaveChangesAsync: {sw.ElapsedMilliseconds}ms"); sw.Restart();
         }
 
         private async Task<List<Guid>> GetNodeScopeIdsAsync(List<Guid> nodeIds)
