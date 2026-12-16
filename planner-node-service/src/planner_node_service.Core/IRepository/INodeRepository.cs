@@ -14,6 +14,7 @@ namespace planner_node_service.Core.IRepository
         Task<bool> DeleteNode(Guid accountId, Guid nodeId);
         Task<List<Guid>?> GetChildren(Guid parentId, RelationType? relationType = null);
         Task<IEnumerable<Node>> GetNodesTree(Guid accountId, List<Guid>? rootIds = null);
+        Task<IEnumerable<EntityVersionBody>> GetNodesVersionsTree(Guid accountId, List<Guid>? rootNodeIds = null);
         Task<NodeBody?> GetNodeParent(Guid nodeId);
         Task<NodeLinkBody?> ChangeNodeParent(Guid accountId, Guid nodeId, Guid newParentId, int position);
         Task<NodeLinkBody?> ChangeNodePosition(Guid accountId, Guid nodeId, int newPosition);

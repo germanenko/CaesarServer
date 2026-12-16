@@ -89,6 +89,44 @@ namespace planner_node_service.App.Service
         }
 
 
+
+        public async Task<ServiceResponse<IEnumerable<EntityVersionBody>>> GetNodesVersions(Guid accountId, List<Guid>? rootIds = null)
+        {
+            // Получаем ноды из репозитория по данным rootIds (или все ноды, если rootIds не указаны)
+            var versions = await _nodeRepository.GetNodesVersionsTree(accountId, rootIds);
+
+            if (versions.IsNullOrEmpty())
+                return new ServiceResponse<IEnumerable<EntityVersionBody>>()
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.OK
+                };
+
+            // Список для хранения финальных результатов, которые будут возвращены клиенту
+            var result = new List<EntityVersionBody>();
+
+            // Проверяем минимальный уровень доступа Read к каждой ноде и распределяем ноды между результатом и запросами к другим сервисам
+            foreach (var version in versions)
+            {
+                var hasAccess = await _accessRepository.CheckAccess(accountId, version.EntityId, Permission.Read);
+                if (hasAccess)
+                {
+                    result.Add(version);
+                }
+            }
+
+            result = result.DistinctBy(x => x.EntityId).ToList();
+
+            return new ServiceResponse<IEnumerable<EntityVersionBody>>()
+            {
+                IsSuccess = true,
+                StatusCode = HttpStatusCode.OK,
+                Body = result
+            };
+        }
+
+
+
         // Получение нод по Id с учетом доступа и дополнительной информации из других сервисов
         public async Task<ServiceResponse<IEnumerable<NodeBody>>> GetNodesByIds(Guid accountId, List<Guid> nodeIds)
         {
@@ -423,7 +461,7 @@ namespace planner_node_service.App.Service
         public async Task<ServiceResponse<List<EntityVersionBody>>> GetManifests(Guid accountId, List<Guid> scopeIds)
         {
             // Получаем ноды, которые принадлежат данным ScopeIds
-            var nodes = await GetNodes(accountId, scopeIds);
+            var nodes = await GetNodesVersions(accountId, scopeIds);
 
             if (nodes.Body.IsNullOrEmpty())
             {
@@ -434,24 +472,11 @@ namespace planner_node_service.App.Service
                 };
             }
 
-            // Создаем список для хранения информации о версиях нод, который будет возвращен клиенту
-            List<EntityVersionBody> logs = new List<EntityVersionBody>();
-            foreach (var item in nodes.Body!)
-            {
-                var entityVersion = new EntityVersionBody()
-                {
-                    EntityId = item.Id,
-                    Version = item.Version
-                };
-
-                logs.Add(entityVersion);
-            }
-
             return new ServiceResponse<List<EntityVersionBody>>()
             {
                 IsSuccess = true,
                 StatusCode = System.Net.HttpStatusCode.OK,
-                Body = logs
+                Body = nodes.Body.ToList()
             };
         }
 

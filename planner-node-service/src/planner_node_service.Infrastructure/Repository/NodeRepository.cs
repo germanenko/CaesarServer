@@ -672,5 +672,82 @@ namespace planner_node_service.Infrastructure.Repository
 
             return allNodes.DistinctBy(x => x.Id).ToList();
         }
+
+
+
+
+        public async Task<IEnumerable<EntityVersionBody>> GetNodesVersionsTree(Guid accountId, List<Guid>? rootNodeIds = null)
+        {
+            var userSubject = await _context.UserAccessSubjects
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.AccountId == accountId);
+
+            if (userSubject == null)
+                return Enumerable.Empty<EntityVersionBody>();
+
+            var query = _context.AccessRules
+                .AsNoTracking()
+                .Where(x => x.SubjectId == userSubject.Id);
+
+            if (rootNodeIds != null && rootNodeIds.Any())
+                query = query.Where(x => rootNodeIds.Contains(x.NodeId));
+
+            var rootIds = await query
+                .Select(x => x.NodeId)
+                .ToListAsync();
+
+            if (rootIds.Count == 0)
+                return Enumerable.Empty<EntityVersionBody>();
+
+            var allNodeIds = new HashSet<Guid>(rootIds);
+            var currentLevelIds = new HashSet<Guid>(rootIds);
+
+            // Загружаем только Id и Version для всех нод, которые понадобятся
+            var allNodes = new Dictionary<Guid, (Guid Id, long Version)>();
+
+            var rootNodes = await _context.Nodes
+                .AsNoTracking()
+                .Where(x => rootIds.Contains(x.Id))
+                .Select(x => new { x.Id, x.Version })
+                .ToListAsync();
+
+            foreach (var n in rootNodes)
+                allNodes[n.Id] = (n.Id, n.Version);
+
+            for (var level = 0; level < 5 && currentLevelIds.Count > 0; level++)
+            {
+                // Загружаем только Id связей, без Include
+                var links = await _context.NodeLinks
+                    .AsNoTracking()
+                    .Where(x => currentLevelIds.Contains(x.ParentId) && x.ParentId != x.ChildId)
+                    .Select(x => new { x.ParentId, x.ChildId })
+                    .ToListAsync();
+
+                var nextLevelIds = new HashSet<Guid>();
+                foreach (var link in links)
+                {
+                    if (allNodeIds.Add(link.ChildId))
+                        nextLevelIds.Add(link.ChildId);
+                }
+
+                if (nextLevelIds.Count > 0)
+                {
+                    var newNodes = await _context.Nodes
+                        .AsNoTracking()
+                        .Where(x => nextLevelIds.Contains(x.Id))
+                        .Select(x => new { x.Id, x.Version })
+                        .ToListAsync();
+
+                    foreach (var n in newNodes)
+                        allNodes[n.Id] = (n.Id, n.Version);
+                }
+
+                currentLevelIds = nextLevelIds;
+            }
+
+            return allNodes.Values
+                .Select(x => new EntityVersionBody { EntityId = x.Id, Version = x.Version })
+                .ToList();
+        }
     }
 }
