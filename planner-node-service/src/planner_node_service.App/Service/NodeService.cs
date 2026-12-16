@@ -559,13 +559,13 @@ namespace planner_node_service.App.Service
         {
             var result = new List<NodeBody>();
 
-            var contentNodesTask = await GetContentNodesByIdAsync(requestBodies);
-            //var chatNodesTask = GetChatNodesByIdAsync(accountId, requestBodies);
+            var contentNodesTask = GetContentNodesByIdAsync(requestBodies);
+            var chatNodesTask = GetChatNodesByIdAsync(accountId, requestBodies);
 
-            //var nodes = await Task.WhenAll(contentNodesTask, chatNodesTask);
+            var nodes = await Task.WhenAll(contentNodesTask, chatNodesTask);
 
-            result.AddRange(contentNodesTask ?? new List<NodeBody>());
-            //result.AddRange(chatNodesTask.Result ?? new List<NodeBody>());
+            result.AddRange(contentNodesTask.Result ?? new List<NodeBody>());
+            result.AddRange(chatNodesTask.Result ?? new List<NodeBody>());
 
             foreach (var node in result)
             {
