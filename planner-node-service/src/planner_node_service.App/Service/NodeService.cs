@@ -11,6 +11,7 @@ using planner_server_package.Events;
 using planner_server_package.Events.Enums;
 using planner_server_package.Interface;
 using planner_server_package.RabbitMQ;
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -525,7 +526,13 @@ namespace planner_node_service.App.Service
         public async Task<ServiceResponse<List<EntityVersionBody>>> GetScopesManifest(Guid accountId)
         {
             // Получаем Scope'и, к которым у пользователя есть доступ
+
+            var sw = Stopwatch.StartNew();
+
             var scopesIds = await _scopeRepository.GetScopesIds(accountId);
+
+            _logger.LogInformation($"GetScopesManifest: Retrieved {scopesIds?.Count() ?? 0} scope IDs for account {accountId} in {sw.ElapsedMilliseconds} ms");
+
 
             if (scopesIds.IsNullOrEmpty())
             {
@@ -536,8 +543,13 @@ namespace planner_node_service.App.Service
                 };
             }
 
+            sw.Restart();
+
             // Создаем список для хранения информации о версиях Scope'ов, который будет возвращен клиенту
             var lastLogs = await _logRepository.GetLastLogsForScopes(scopesIds.ToList());
+
+            _logger.LogInformation($"GetScopesManifest: Retrieved {scopesIds?.Count() ?? 0} scope IDs for account {accountId} in {sw.ElapsedMilliseconds} ms");
+            sw.Stop();
 
             var logs = lastLogs.Select(log => new EntityVersionBody()
             {
