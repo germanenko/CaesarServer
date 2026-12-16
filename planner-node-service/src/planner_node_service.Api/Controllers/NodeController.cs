@@ -85,12 +85,12 @@ namespace planner_node_service.Api.Controllers
             return StatusCode((int)result.StatusCode, new Response<IEnumerable<NodeBody>>() { PrimaryErrorCode = result.PrimaryErrorCode, ErrorCodes = result.ErrorCodes });
         }
 
-        [HttpGet("getNodesByIds"), Authorize]
+        [HttpPost("getNodesByIds"), Authorize]
         [SwaggerOperation("Получить ноды по Id")]
         [SwaggerResponse(200)]
         public async Task<IActionResult> GetNodesByIds(
             [FromHeader(Name = nameof(HttpRequestHeaders.Authorization))] string token,
-            [FromQuery] List<Guid> nodeIds,
+            [FromBody] List<Guid> nodeIds,
             CancellationToken cancellationToken
         )
         {

@@ -651,7 +651,7 @@
                 }
             ],
             "UpstreamPathTemplate": "/api/getNodesByIds",
-            "UpstreamHttpMethod": [ "GET" ]
+            "UpstreamHttpMethod": [ "POST" ]
         },
 
 	{
