@@ -118,7 +118,11 @@ namespace planner_file_service.Api.Controllers
             var themeFiles = Directory.GetFiles(_storagePath, "*.flat.json");
 
             if (themeFiles.Length == 0)
+            {
+                _logger.LogInformation($"DownloadAllThemes with NOT FOUND completed in {sw.ElapsedMilliseconds} ms");
+
                 return NotFound(new { error = "No theme files found" });
+            }
 
             var versionParts = themeFiles
                 .OrderBy(f => f)
@@ -132,6 +136,8 @@ namespace planner_file_service.Api.Controllers
             if (!string.IsNullOrEmpty(ifNoneMatch) &&
                 ifNoneMatch.Split(',').Any(t => t.Trim() == etag || t.Trim() == "*"))
             {
+                _logger.LogInformation($"DownloadAllThemes with NOT MODIFIED completed in {sw.ElapsedMilliseconds} ms");
+
                 return StatusCode(StatusCodes.Status304NotModified);
             }
 
