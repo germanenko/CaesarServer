@@ -42,7 +42,9 @@
     "color.clock.periodView": "#A9FF9B80",
     "color.button.primary.inactive": "#1B243064",
     "color.button.primary.hover": "#2A3644",
-    "color.button.primary.pressed": "#141B24"
+    "color.button.primary.pressed": "#141B24",
+    "color.button.primary.icon.inactive": "#FFFFFF50",
+    "color.button.primary.icon.active": "#FFFFFF"
   },
   "icons": {
     "icon.action.search": "SearchIcon",
