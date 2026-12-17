@@ -113,6 +113,8 @@ namespace planner_file_service.Api.Controllers
         [SwaggerResponse(StatusCodes.Status200OK, "Архив скачан", Type = typeof(FileStreamResult))]
         public async Task<IActionResult> DownloadAllThemes()
         {
+            var sw = Stopwatch.StartNew();
+
             var themeFiles = Directory.GetFiles(_storagePath, "*.flat.json");
 
             if (themeFiles.Length == 0)
@@ -157,6 +159,7 @@ namespace planner_file_service.Api.Controllers
             Response.Headers.ETag = etag;
             Response.Headers.CacheControl = "no-cache";
 
+            _logger.LogInformation($"DownloadAllThemes completed in {sw.ElapsedMilliseconds} ms");
 
             return File(zipBytes, "application/zip", filename);
         }
