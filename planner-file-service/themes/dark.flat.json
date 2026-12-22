@@ -44,7 +44,8 @@
     "color.button.primary.hover": "#2A3644",
     "color.button.primary.pressed": "#141B24",
     "color.button.primary.icon.inactive": "#FFFFFF50",
-    "color.button.primary.icon.active": "#FFFFFF"
+    "color.button.primary.icon.active": "#FFFFFF",
+    "color.task.checkBox": "#16A36A"
   },
   "icons": {
     "icon.action.search": "SearchIcon",

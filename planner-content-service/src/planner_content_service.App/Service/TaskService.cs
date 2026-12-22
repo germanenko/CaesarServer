@@ -108,6 +108,21 @@ namespace planner_content_service.App.Service
 
         public async Task<ServiceResponse<JobBody>> CreateOrUpdateTask<T>(Guid accountId, Guid operationId, T createOrUpdateJobBody, CancellationToken cancellationToken = default) where T : JobBodyRequest
         {
+            if (createOrUpdateJobBody.PrimaryAttachedMessage != null)
+            {
+                var hasAccess = await _accessService.CheckAccess(accountId, createOrUpdateJobBody.PrimaryAttachedMessage.MessageId, Permission.Read);
+                if (!hasAccess)
+                {
+                    return new ServiceResponse<JobBody>
+                    {
+                        IsSuccess = false,
+                        StatusCode = HttpStatusCode.Forbidden,
+                        ErrorCodes = [ErrorCode.WriteDenied]
+                    };
+                }
+            }
+
+
             // базовое тело для отправки в NodeService
             var taskBody = new JobBody()
             {

@@ -44,6 +44,18 @@ namespace planner_content_service.Infrastructure.Repository
 
                 var task = (await _context.AddAsync(job)).Entity;
 
+                if (taskBody.PrimaryAttachedMessage != null)
+                {
+                    var primaryAttachedMessage = new AttachedMessage(task.Id, taskBody.PrimaryAttachedMessage.MessageId, taskBody.PrimaryAttachedMessage.Snapshot)
+                    {
+                        Id = taskBody.PrimaryAttachedMessage.Id
+                    };
+
+                    await _context.AttachedMessages.AddAsync(primaryAttachedMessage);
+
+                    task = task.WithPrimarySourceMessage(primaryAttachedMessage);
+                }
+
                 await _context.SaveChangesAsync();
 
                 var createTaskChatEvent = new CreateTaskChatEvent
