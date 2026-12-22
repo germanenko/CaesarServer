@@ -11,7 +11,7 @@ namespace planner_content_service.Core.Entities.Models
     public class Task : Job
     {
         public Task(
-            List<Guid> performerIds,
+            List<Guid>? performerIds,
             bool closeWhenChildrenCompleted,
             string? description)
             : base(closeWhenChildrenCompleted, description)
@@ -20,7 +20,7 @@ namespace planner_content_service.Core.Entities.Models
             PerformerIds = performerIds;
         }
 
-        public List<Guid> PerformerIds { get; set; }
+        public List<Guid>? PerformerIds { get; set; }
 
         public override NodeBody ToNodeBody()
         {

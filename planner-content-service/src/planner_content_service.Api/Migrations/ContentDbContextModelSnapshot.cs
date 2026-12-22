@@ -49,7 +49,7 @@ namespace planner_content_service.Api.Migrations
                     b.HasIndex("JobId", "MessageId")
                         .IsUnique();
 
-                    b.ToTable("AttachedMessages", (string)null);
+                    b.ToTable("AttachedMessages");
                 });
 
             modelBuilder.Entity("planner_content_service.Core.Entities.Models.Node", b =>
@@ -97,7 +97,7 @@ namespace planner_content_service.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ReadStates", (string)null);
+                    b.ToTable("ReadStates");
                 });
 
             modelBuilder.Entity("planner_content_service.Core.Entities.Models.UserTaskColumn", b =>
@@ -119,7 +119,7 @@ namespace planner_content_service.Api.Migrations
 
                     b.HasIndex("ColumnId");
 
-                    b.ToTable("UserTaskColumns", (string)null);
+                    b.ToTable("UserTaskColumns");
                 });
 
             modelBuilder.Entity("planner_content_service.Core.Entities.Models.Board", b =>
@@ -215,7 +215,6 @@ namespace planner_content_service.Api.Migrations
                     b.HasBaseType("planner_content_service.Core.Entities.Models.Job");
 
                     b.Property<string>("PerformerIds")
-                        .IsRequired()
                         .HasColumnType("jsonb");
 
                     b.ToTable("Tasks", (string)null);
