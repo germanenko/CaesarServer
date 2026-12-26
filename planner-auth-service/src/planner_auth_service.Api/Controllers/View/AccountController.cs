@@ -1,10 +1,10 @@
-using planner_server_package.Entities;
-using planner_common_package.Enums;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Mvc;
 using planner_auth_service.Core.IService;
+using planner_common_package.Enums;
+using planner_server_package.Entities;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Security.Claims;
@@ -108,7 +108,6 @@ namespace planner_auth_service.Api.Controllers.View
             {
                 Identifier = email,
                 Method = DefaultAuthenticationMethod.Email,
-                Nickname = name,
                 Password = nameIdentifier,
                 DeviceId = deviceId,
                 DeviceTypeId = Enum.Parse<DeviceTypeId>(deviceTypeId)
@@ -163,7 +162,6 @@ namespace planner_auth_service.Api.Controllers.View
             {
                 Identifier = userInfo.Email,
                 Method = DefaultAuthenticationMethod.Email,
-                Nickname = userInfo.FirstName,
                 Password = userInfo.FirstName,
                 DeviceId = deviceId,
                 DeviceTypeId = Enum.Parse<DeviceTypeId>(deviceTypeId)

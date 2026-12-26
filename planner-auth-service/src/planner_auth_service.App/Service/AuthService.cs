@@ -430,7 +430,6 @@ namespace planner_auth_service.App.Service
                 tokenPair = await SignUp(new SignUpBody()
                 {
                     Identifier = userInfo.Email,
-                    Nickname = userInfo.Name,
                     Method = DefaultAuthenticationMethod.Email,
                     Password = Guid.NewGuid().ToString(),
                     DeviceId = deviceId,
