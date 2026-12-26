@@ -185,7 +185,7 @@ namespace planner_auth_service.App.Service
 
             var account = await _accountRepository.AddAsync(
                 body.Identifier,
-                body.Nickname,
+                body.Identifier,
                 _hashPasswordService.HashPassword(body.Password),
                 body.DeviceId,
                 body.DeviceTypeId,

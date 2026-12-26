@@ -9,9 +9,6 @@ namespace planner_client_package.Entities
         public string Identifier { get; set; }
 
         [Required]
-        public string Nickname { get; set; }
-
-        [Required]
         public string Password { get; set; }
 
         [EnumDataType(typeof(DefaultAuthenticationMethod))]
